@@ -829,14 +829,23 @@
     z-index: 1;
 }
 
-.homepage-bg::before { background-image: url('assets/homeBg.jpg'); }
-.overall-bg::before { background-image: url('assets/overallpageBg.jpg'); }
-.stats-bg::before { background-image: url('assets/statsBg.jpg'); }
-.series-bg::before { background-image: url('assets/seriesBg.jpg'); }
-.playoff-bg::before { background-image: url('assets/playoffBg.jpg'); }
-.teams-bg::before { background-image: url('assets/teamsBg.jpg'); }
-.add-player-bg::before { background-image: url('assets/addNewPlayerBg.jpg'); }
-.error-bg::before { background-image: url('assets/homeBg.jpg'); }
+.homepage-bg::before { background-image: url('assets/homeBg.webp'); }
+.overall-bg::before { background-image: url('assets/overallpageBg.webp'); }
+.stats-bg::before { background-image: url('assets/statsBg.webp'); }
+.series-bg::before { background-image: url('assets/seriesBg.webp'); }
+.playoff-bg::before { background-image: url('assets/playoffBg.webp'); }
+.teams-bg::before { background-image: url('assets/teamsBg.webp'); }
+.add-player-bg::before { background-image: url('assets/addNewPlayerBg.webp'); }
+.error-bg::before { background-image: url('assets/errorBg.webp'); }
+
+/* Bright daylight photos need a stronger tint to keep text readable */
+.teams-bg::after,
+.add-player-bg::after {
+    background:
+        radial-gradient(1100px 600px at 0% -10%, rgba(94, 203, 255, 0.22), transparent 60%),
+        radial-gradient(900px 520px at 110% 110%, rgba(139, 123, 255, 0.22), transparent 60%),
+        linear-gradient(180deg, rgba(5, 8, 16, 0.82) 0%, rgba(5, 8, 16, 0.70) 40%, rgba(5, 8, 16, 0.90) 100%);
+}
 
 /* ----- Homepage ----- */
 .home-grid {
