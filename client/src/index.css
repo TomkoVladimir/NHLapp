@@ -1,15 +1,89 @@
+/* ===== Design tokens ===== */
 :root {
-  font-family: system-ui, Avenir, Helvetica, Arial, sans-serif;
-  line-height: 1.5;
-  font-weight: 400;
+    --ink: #e8eef8;
+    --muted: rgba(232, 238, 248, 0.62);
+    --faint: rgba(232, 238, 248, 0.38);
 
-  color-scheme: light dark;
-  /* color: rgba(255, 255, 255, 0.87);
-  background-color: #242424; */
+    --accent: #5ecbff;
+    --accent-2: #8b7bff;
+    --accent-glow: rgba(94, 203, 255, 0.35);
 
-  font-synthesis: none;
-  text-rendering: optimizeLegibility;
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
+    --win: #5ee6a0;
+    --loss: #ff7a6b;
+    --gold: #ffc94d;
+    --silver: #d3dce8;
+    --bronze: #e8a46f;
+
+    --surface: #070b14;
+    --glass: rgba(14, 20, 34, 0.55);
+    --glass-strong: rgba(11, 16, 29, 0.86);
+    --glass-soft: rgba(255, 255, 255, 0.05);
+    --glass-border: rgba(255, 255, 255, 0.10);
+    --glass-highlight: rgba(255, 255, 255, 0.20);
+    --blur: blur(18px) saturate(140%);
+
+    --radius-lg: 24px;
+    --radius-md: 16px;
+    --radius-sm: 12px;
+    --shadow: 0 12px 40px rgba(0, 0, 0, 0.45);
+
+    --rail-width: 88px;
+
+    font-family: 'Inter Variable', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+    line-height: 1.5;
+    font-weight: 400;
+    color-scheme: dark;
+    font-synthesis: none;
+    text-rendering: optimizeLegibility;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
 }
 
+/* Bootstrap dark mode tuned to the glass theme */
+[data-bs-theme=dark] {
+    --bs-body-bg: var(--surface);
+    --bs-body-color: var(--ink);
+    --bs-body-font-family: 'Inter Variable', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+    --bs-border-color: var(--glass-border);
+    --bs-secondary-color: var(--muted);
+    --bs-link-color-rgb: 94, 203, 255;
+    --bs-link-hover-color-rgb: 139, 123, 255;
+}
+
+body {
+    background: var(--surface);
+    color: var(--ink);
+    min-height: 100vh;
+}
+
+h1, h2, h3, h4, h5, h6 {
+    letter-spacing: -0.01em;
+    font-weight: 650;
+}
+
+::selection {
+    background: var(--accent-glow);
+}
+
+/* Slim scrollbars */
+* {
+    scrollbar-width: thin;
+    scrollbar-color: rgba(255, 255, 255, 0.18) transparent;
+}
+
+*::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+}
+
+*::-webkit-scrollbar-thumb {
+    background: rgba(255, 255, 255, 0.18);
+    border-radius: 8px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+    }
+}

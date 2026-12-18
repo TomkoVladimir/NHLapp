@@ -1,5 +1,6 @@
 import React, {useState} from 'react';
 import ValidationPopup from "./ValidationPopUp.jsx";
+import {Modal} from "./Modal.jsx";
 
 const apiBaseUrl = import.meta.env.VITE_API_BASE_URL;
 
@@ -71,9 +72,9 @@ export const EditMatchPopUp = ({match, onClose, onSubmit}) => {
     };
 
     return (
-        <div className="popup bg-white p-4 shadow position-absolute top-50 start-50 translate-middle rounded-5"
-             style={{zIndex: 999, width: '400px'}}>
-            <h4 className="mb-3 text-dark">Edit Match #{match.id}</h4>
+        <Modal width={400}>
+            <h4 className="modal-title">Edit Match #{match.id}</h4>
+            <p className="text-center text-muted-glass mb-3">{match.htPlayerNickName} vs {match.atPlayerNickName}</p>
 
             <input type="number" className="form-control mb-2 rounded-5" placeholder="Home Score" value={htScore ?? ""} min="0"
                    onChange={e => setHtScore(Math.max(0, +e.target.value))}/>
@@ -83,16 +84,16 @@ export const EditMatchPopUp = ({match, onClose, onSubmit}) => {
             <div className="form-check mb-3">
                 <input className="form-check-input rounded-5" type="checkbox" checked={overTime ?? ""} id="otCheck"
                        onChange={e => setOverTime(e.target.checked)}/>
-                <label className="form-check-label text-dark" htmlFor="otCheck">Overtime</label>
+                <label className="form-check-label" htmlFor="otCheck">Overtime</label>
             </div>
             {error && <div className="rounded-5 alert alert-danger mt-3 text-center">{error}</div>}
-            <div className="d-flex justify-content-between">
-                <button className="btn btn-primary rounded-5" onClick={handleSubmit}>Submit</button>
+            <div className="d-flex justify-content-between gap-2">
                 <button className="btn btn-secondary rounded-5" onClick={() => onClose(false)}>Cancel</button>
+                <button className="btn btn-primary rounded-5" onClick={handleSubmit}>Submit</button>
             </div>
             {showValidationPopUp && (
                 <ValidationPopup onConfirm={handleCodeConfirm} onCancel={handleCodeCancel} error={validationError}/>
             )}
-        </div>
+        </Modal>
     );
 };

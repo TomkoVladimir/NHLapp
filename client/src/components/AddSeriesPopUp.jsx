@@ -1,6 +1,7 @@
 import React, {useEffect, useState} from "react";
 import DatePicker from "react-datepicker";
 import ValidationPopup from "./ValidationPopUp.jsx";
+import {Modal} from "./Modal.jsx";
 
 const apiBaseUrl = import.meta.env.VITE_API_BASE_URL;
 
@@ -85,9 +86,8 @@ export const AddSeriesPopUp = ({onClose, setReload}) => {
 
     return (
         <>
-            <div className="popup bg-white p-4 rounded-5 shadow position-absolute top-50 start-50 translate-middle"
-                 style={{zIndex: 999, width: '400px'}}>
-                <h4 className="mb-3 text-dark pb-3 text-center">New Series</h4>
+            <Modal width={420}>
+                <h4 className="modal-title">New Series</h4>
 
                 <select className="form-select mb-2 rounded-5" value={newSeries.playerOneNickName}
                         onChange={e => setNewSeries({...newSeries, playerOneNickName: e.target.value})}>
@@ -119,14 +119,14 @@ export const AddSeriesPopUp = ({onClose, setReload}) => {
                     ))}
                 </select>
                 {error && <div className="rounded-5 alert alert-danger mt-3 text-center">{error}</div>}
-                <div className="d-flex justify-content-between pt-3">
-                    <button className="btn btn-primary rounded-5" onClick={handleSubmit}>Submit</button>
+                <div className="d-flex justify-content-between gap-2 pt-3">
                     <button className="btn btn-secondary rounded-5" onClick={() => onClose(false)}>Cancel</button>
+                    <button className="btn btn-primary rounded-5" onClick={handleSubmit}>Submit</button>
                 </div>
                 {showValidationPopUp && (
                     <ValidationPopup onConfirm={handleCodeConfirm} onCancel={handleCodeCancel} error={validationError}/>
                 )}
-            </div>
+            </Modal>
         </>
     )
 }

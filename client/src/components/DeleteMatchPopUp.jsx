@@ -1,5 +1,6 @@
 import React, {useState} from "react";
 import ValidationPopup from "./ValidationPopUp.jsx";
+import {Modal} from "./Modal.jsx";
 
 const apiBaseUrl = import.meta.env.VITE_API_BASE_URL;
 
@@ -43,17 +44,17 @@ export const DeleteMatchPopUp = ({matchId, onClose, setReload}) => {
 
     return (
         <>
-            <div className="popup bg-white p-4 rounded-5 shadow position-absolute top-50 start-50 translate-middle"
-                 style={{zIndex: 999, width: '300px'}}>
-                <h4 className="mb-3 text-dark pb-3">Are you sure ?</h4>
-                <div className="d-flex justify-content-between">
-                    <button className="btn btn-danger rounded-5" onClick={handleDelete}>Delete</button>
+            <Modal width={340}>
+                <h4 className="modal-title mb-2">Delete match?</h4>
+                <p className="text-center text-muted-glass mb-4">Player stats will be updated. This cannot be undone.</p>
+                <div className="d-flex justify-content-between gap-2">
                     <button className="btn btn-secondary rounded-5" onClick={() => onClose(false)}>Cancel</button>
+                    <button className="btn btn-danger rounded-5" onClick={handleDelete}>Delete</button>
                 </div>
                 {showValidationPopUp && (
                     <ValidationPopup onConfirm={handleCodeConfirm} onCancel={handleCodeCancel} error={validationError}/>
                 )}
-            </div>
+            </Modal>
         </>
     )
 }

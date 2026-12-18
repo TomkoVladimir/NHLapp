@@ -1,31 +1,33 @@
 import React from "react";
 
-export const SeriesBlock = ({createdAt, playerOne, teamOne, teamOneLogo, playerTwo, teamTwo, teamTwoLogo, completed, winner}) => {
+const Side = ({name, team, logo, isWinner}) => (
+    <div className="series-side">
+        <img className="series-side__logo" src={logo} alt={team} loading="lazy"/>
+        <span className={`series-side__name${isWinner ? " is-winner" : ""}`} title={name}>{name}</span>
+        <span className="series-side__team">{team}</span>
+    </div>
+);
+
+export const SeriesBlock = ({
+                                createdAt, playerOne, teamOne, teamOneLogo, playerTwo, teamTwo, teamTwoLogo,
+                                completed, winner, playerOneWins, playerTwoWins, label
+                            }) => {
+    const hasScore = playerOneWins != null && playerTwoWins != null;
+
     return (
-        <div className="d-flex flex-column align-items-center">
-            <h6 className="text-white">{new Intl.DateTimeFormat('en-GB').format(new Date(createdAt))}</h6>
-            <div className="d-flex flex-row justify-content-center gap-4">
-                <div className="d-flex flex-column justify-content-center align-items-center text-center">
-                    <h5 className="text-white mb-4 mt-3">{playerOne}</h5>
-                    <p className="text-white text-center">{teamOne}</p>
-                    <img src={teamOneLogo}
-                         alt={teamOne}
-                         style={{width: '60px', height: '60px'}}
-                         loading="lazy"/>
-                </div>
-                <div className="d-flex flex-column justify-content-center align-items-center mx-4">
-                    <h2>:</h2>
-                </div>
-                <div className="d-flex flex-column justify-content-center align-items-center text-center">
-                    <h5 className="text-white mb-4 mt-3">{playerTwo}</h5>
-                    <p className="text-white">{teamTwo}</p>
-                    <img src={teamTwoLogo}
-                         alt={teamTwo}
-                         style={{width: '60px', height: '60px'}}
-                         loading="lazy"/>
-                </div>
+        <div className="series-block">
+            <div className="series-block__meta">
+                <span>{label ?? new Intl.DateTimeFormat('en-GB').format(new Date(createdAt))}</span>
+                <span className={`status-pill ${completed ? "done" : "live"}`}>{completed ? "Finished" : "In progress"}</span>
             </div>
-            <p className="text-white mt-3">{completed ? winner + " 🏆" : "In progress ⌛️"}</p>
+            <div className="series-block__body">
+                <Side name={playerOne} team={teamOne} logo={teamOneLogo} isWinner={completed && winner === playerOne}/>
+                <div className="series-block__score">
+                    {hasScore ? (<>{playerOneWins}<span>:</span>{playerTwoWins}</>) : <span>vs</span>}
+                </div>
+                <Side name={playerTwo} team={teamTwo} logo={teamTwoLogo} isWinner={completed && winner === playerTwo}/>
+            </div>
+            {completed && winner && <div className="series-block__winner">🏆 {winner}</div>}
         </div>
     )
 }

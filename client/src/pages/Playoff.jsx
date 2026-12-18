@@ -6,6 +6,24 @@ import {AddPlayOffPopUp} from "../components/AddPlayOffPopUp.jsx";
 
 const apiBaseUrl = import.meta.env.VITE_API_BASE_URL;
 
+const Matchup = ({series}) => (
+    <div className="playoff-matchup">
+        <span className="team-cell justify-content-end text-end">
+            <span className={`recentSeries-player${series.completed && series.winner === series.playerOneNickName ? " text-win" : ""}`}>
+                {series.playerOneNickName}
+            </span>
+            <img className="team-logo" src={series.teamOneName.logo} alt={series.teamOneName.name} loading="lazy"/>
+        </span>
+        <span className="w-score text-muted-glass">{series.playerOneWins} : {series.playerTwoWins}</span>
+        <span className="team-cell">
+            <img className="team-logo" src={series.teamTwoName.logo} alt={series.teamTwoName.name} loading="lazy"/>
+            <span className={`recentSeries-player${series.completed && series.winner === series.playerTwoNickName ? " text-win" : ""}`}>
+                {series.playerTwoNickName}
+            </span>
+        </span>
+    </div>
+);
+
 const Playoff = () => {
     const [playOffList, setPlayOffList] = useState([]);
     const [showPopup, setShowPopup] = useState(false);
@@ -42,110 +60,60 @@ const Playoff = () => {
     return (
         <Sidebar>
             <Navbar>
-                <div className="playoff-bg p-4 text-white">
-                    <div className="d-flex flex-column align-items-center justify-content-center h-100">
-                        <h2 className="m-5 text-center">Play-Off</h2>
-                        <button className="btn btn-primary mb-4 justify-content-center rounded-5" onClick={() => setShowPopup(true)}>
-                            + New Play-Off
+                <div className="playoff-bg">
+                    <header className="page-header">
+                        <h1 className="page-title">Play-Off</h1>
+                        <p className="page-subtitle">Four players, two semifinals, one champion.</p>
+                        <button className="btn btn-primary rounded-5" onClick={() => setShowPopup(true)}>
+                            <i className="bi bi-plus-lg me-1"></i> New Play-Off
                         </button>
                         {showPopup && <AddPlayOffPopUp onClose={setShowPopup} setReload={setReload}></AddPlayOffPopUp>}
+                    </header>
+                    <div className="page-body">
                         {loading ? (
-                            <h3 className="text-center text-white bg-dark p-3 rounded-5">
-                                Loading play-offs... ⏳
-                            </h3>
+                            <div className="d-flex justify-content-center">
+                                <div className="loading-pill glass">
+                                    <span className="spinner-border spinner-border-sm"></span> Loading play-offs…
+                                </div>
+                            </div>
                         ) : (
-                            <div className="d-flex flex-column align-items-center"
-                                 style={{
-                                     height: '100vh',
-                                     overflowY: 'auto',
-                                     padding: '20px',
-                                     width: '100%',
-                                 }}>
+                            <div className="card-list">
                                 {playOffList.map(playOff => (
                                     <div key={playOff.playoffId}
+                                         role="button"
+                                         tabIndex={0}
                                          onClick={() => navigate(`/playoff/${playOff.playoffId}`)}
-                                         className="responsive-width-series mb-4 rounded-5 p-3 text-white"
-                                         style={{
-                                             cursor: 'pointer',
-                                             backgroundColor: playOff.finalsCompleted ? 'rgba(30, 130, 76, 0.90)' : 'rgba(0, 0, 0, 0.90)',
-                                         }}
-                                    >
-                                        <div className="d-flex flex-column align-items-center">
-                                            <h6 className="text-white">{new Intl.DateTimeFormat('en-GB').format(new Date(playOff.createdAt))}</h6>
-                                            <h4 className="text-white mb-4 mt-3">{playOff.playoffTitle}</h4>
-                                            <div className="d-flex flex-row justify-content-center gap-4">
-                                                <div className="d-flex flex-column justify-content-center align-items-center text-center">
-                                                    <h5 className="text-white mt-3">{playOff.series[0].playerOneNickName}</h5>
-                                                    <p className="text-white text-center m-0">{playOff.series[0].teamOneName.name}</p>
-                                                    <img src={playOff.series[0].teamOneName.logo}
-                                                         alt={playOff.series[0].teamOneName.name}
-                                                         style={{width: '60px', height: '60px'}}
-                                                         loading="lazy"/>
-                                                </div>
-                                                <div className="d-flex flex-column justify-content-center align-items-center text-center">
-                                                    <h5 className="text-white mt-3">{playOff.series[0].playerTwoNickName}</h5>
-                                                    <p className="text-white text-center m-0">{playOff.series[0].teamTwoName.name}</p>
-                                                    <img src={playOff.series[0].teamTwoName.logo}
-                                                         alt={playOff.series[0].teamTwoName.name}
-                                                         style={{width: '60px', height: '60px'}}
-                                                         loading="lazy"/>
-                                                </div>
-                                            </div>
-                                            <div className="d-flex flex-row justify-content-center gap-5">
-                                                <div className="d-flex flex-column justify-content-center align-items-center text-center">
-                                                    <h5 className="text-white mt-3">{playOff.series[1].playerOneNickName}</h5>
-                                                    <p className="text-white text-center m-0">{playOff.series[1].teamOneName.name}</p>
-                                                    <img src={playOff.series[1].teamOneName.logo}
-                                                         alt={playOff.series[1].teamOneName.name}
-                                                         style={{width: '60px', height: '60px'}}
-                                                         loading="lazy"/>
-                                                </div>
-                                                <div className="d-flex flex-column justify-content-center align-items-center text-center">
-                                                    <h5 className="text-white mt-3">{playOff.series[1].playerTwoNickName}</h5>
-                                                    <p className="text-white text-center m-0">{playOff.series[1].teamTwoName.name}</p>
-                                                    <img src={playOff.series[1].teamTwoName.logo}
-                                                         alt={playOff.series[1].teamTwoName.name}
-                                                         style={{width: '60px', height: '60px'}}
-                                                         loading="lazy"/>
-                                                </div>
-                                            </div>
-                                            {playOff.finalsCompleted && (
-                                                <div className="p-2 pt-4">
-                                                    <table>
-                                                        <tbody>
-                                                        <tr>
-                                                            <td className="text-white text-start px-1">1st</td>
-                                                            <td className="text-white text-end px-1">🥇</td>
-                                                            <td className="text-white px-1">{playOff.winner}</td>
-                                                        </tr>
-                                                        <tr>
-                                                            <td className="text-white text-start px-1">2nd</td>
-                                                            <td className="text-white text-end px-1">🥈</td>
-                                                            <td className="text-white px-1">{playOff.secondPlace}</td>
-                                                        </tr>
-                                                        <tr>
-                                                            <td className="text-white text-start px-1">3rd</td>
-                                                            <td className="text-white text-end px-1">🥉</td>
-                                                            <td className="text-white px-1">{playOff.thirdPlace}</td>
-                                                        </tr>
-                                                        </tbody>
-                                                    </table>
-                                                </div>
-                                            )}
-                                            <p className="text-white fw-bold mt-3">{playOff.finalsCompleted ? "Congratulations " + playOff.winner + " 🏆" : "In" +
-                                                " progress ⌛️"}</p>
+                                         onKeyDown={e => e.key === 'Enter' && navigate(`/playoff/${playOff.playoffId}`)}
+                                         className={`glass-card playoff-card${playOff.finalsCompleted ? " is-gold is-done" : ""}`}>
+                                        <div className="series-block__meta">
+                                            <span>{new Intl.DateTimeFormat('en-GB').format(new Date(playOff.createdAt))}</span>
+                                            <span className={`status-pill ${playOff.finalsCompleted ? "done" : "live"}`}>
+                                                {playOff.finalsCompleted ? "Finished" : "In progress"}
+                                            </span>
                                         </div>
+                                        <h3 className="text-center fw-bold mb-3">{playOff.playoffTitle}</h3>
+                                        <div className="section-title text-center mb-1">Semifinals</div>
+                                        <Matchup series={playOff.series[0]}/>
+                                        <Matchup series={playOff.series[1]}/>
+                                        {playOff.finalsCompleted && (
+                                            <div className="medals">
+                                                <span className="medal-chip">🥇 {playOff.winner}</span>
+                                                <span className="medal-chip">🥈 {playOff.secondPlace}</span>
+                                                <span className="medal-chip">🥉 {playOff.thirdPlace}</span>
+                                            </div>
+                                        )}
                                     </div>
                                 ))}
-                                {playOffList.length > 0 && playOffList.length % limit === 0 && (
-                                    <div className="d-flex justify-content-center">
-                                        <button className=" btn btn-outline-light m-2 p-1 px-3 rounded-5"
-                                                onClick={handleLoadMore}>
-                                            Load More
-                                        </button>
-                                    </div>
+                                {playOffList.length === 0 && (
+                                    <div className="glass empty-state">No play-offs yet.</div>
                                 )}
-                            </div>)}
+                                {playOffList.length > 0 && playOffList.length % limit === 0 && (
+                                    <button className="btn btn-outline-light rounded-5 px-4" onClick={handleLoadMore}>
+                                        Load more
+                                    </button>
+                                )}
+                            </div>
+                        )}
                     </div>
                 </div>
             </Navbar>

@@ -3,6 +3,8 @@ import Sidebar from "../components/Sidebar.jsx";
 import {Navbar} from "../components/Navbar.jsx";
 import {useNavigate} from "react-router-dom";
 import {AddSeriesPopUp} from "../components/AddSeriesPopUp.jsx";
+import {SeriesBlock} from "../components/SeriesBlock.jsx";
+import {seriesBlockProps} from "../components/seriesBlockProps.js";
 
 const apiBaseUrl = import.meta.env.VITE_API_BASE_URL;
 
@@ -80,17 +82,18 @@ const Series = () => {
     return (
         <Sidebar>
             <Navbar>
-                <div className="series-bg text-white">
-                    <div className="d-flex flex-column align-items-center justify-content-center h-100">
-                        <h2 className="m-5 pt-4 text-center">Series</h2>
-                        <button className="btn btn-primary mb-4 justify-content-center rounded-5" onClick={() => setShowPopup(true)}>
-                            + Add Series
+                <div className="series-bg">
+                    <header className="page-header">
+                        <h1 className="page-title">Series</h1>
+                        <p className="page-subtitle">Best of seven. First to four wins takes it.</p>
+                        <button className="btn btn-primary rounded-5" onClick={() => setShowPopup(true)}>
+                            <i className="bi bi-plus-lg me-1"></i> Add Series
                         </button>
                         {showPopup && <AddSeriesPopUp onClose={setShowPopup} setReload={setReload}></AddSeriesPopUp>}
-                        <div className="d-flex flex-wrap justify-content-center align-items-center gap-2 mb-2 p-2 rounded-5"
-                             style={{backgroundColor: 'rgba(0, 0, 0, 0.75)'}}>
+                        <div className="filter-bar glass">
+                            <i className="bi bi-funnel text-muted-glass ms-1"></i>
                             <select className="form-select form-select-sm rounded-5"
-                                    style={{width: '180px'}}
+                                    style={{width: '170px'}}
                                     aria-label="Filter by player"
                                     value={playerFilter}
                                     onChange={e => handlePlayerFilterChange(e.target.value)}>
@@ -99,9 +102,9 @@ const Series = () => {
                                     <option key={p.nickName} value={p.nickName}>{p.nickName}</option>
                                 ))}
                             </select>
-                            <span className="text-white">vs.</span>
+                            <span className="text-muted-glass small">vs.</span>
                             <select className="form-select form-select-sm rounded-5"
-                                    style={{width: '180px'}}
+                                    style={{width: '170px'}}
                                     aria-label="Filter by opponent"
                                     value={opponentFilter}
                                     disabled={!playerFilter}
@@ -117,78 +120,48 @@ const Series = () => {
                                     value={statusFilter}
                                     onChange={e => setStatusFilter(e.target.value)}>
                                 <option value="">All series</option>
-                                <option value="true">Finished 🏆</option>
-                                <option value="false">In progress ⌛️</option>
+                                <option value="true">Finished</option>
+                                <option value="false">In progress</option>
                             </select>
                             {isFiltered && (
-                                <button className="btn btn-sm btn-outline-light rounded-5"
-                                        onClick={clearFilters}>
-                                    Clear
+                                <button className="btn btn-sm btn-outline-light rounded-5" onClick={clearFilters}>
+                                    <i className="bi bi-x-lg me-1"></i>Clear
                                 </button>
                             )}
                         </div>
+                    </header>
+                    <div className="page-body">
                         {loading ? (
-                            <h3 className="text-center text-white bg-dark p-3 rounded-5">
-                                Loading series... ⏳
-                            </h3>
+                            <div className="d-flex justify-content-center">
+                                <div className="loading-pill glass">
+                                    <span className="spinner-border spinner-border-sm"></span> Loading series…
+                                </div>
+                            </div>
                         ) : (
-                            <div className="d-flex flex-column align-items-center gap-4 pt-4 pb-5"
-                                 style={{
-                                     height: '100vh',
-                                     overflowY: 'auto',
-                                     width: '100%',
-                                 }}>
+                            <div className="card-list">
                                 {seriesList.map(series => (
                                     <div key={series.seriesId}
+                                         role="button"
+                                         tabIndex={0}
                                          onClick={() => navigate(`/series/${series.seriesId}`)}
-                                         className="responsive-width-series mb-4 rounded-5 p-3 text-white"
-                                         style={{
-                                             cursor: 'pointer',
-                                             backgroundColor: series.completed ? 'rgba(30, 130, 76, 0.90)' : 'rgba(0, 0, 0, 0.90)',
-                                         }}
-                                    >
-                                        <div className="d-flex flex-column align-items-center">
-                                            <h6 className="text-white">{new Intl.DateTimeFormat('en-GB').format(new Date(series.createdAt))}</h6>
-                                            <div className="d-flex flex-row justify-content-center gap-3">
-                                                <div className="d-flex flex-column justify-content-center align-items-center text-center">
-                                                    <h5 className="text-white mb-4 mt-3">{series.playerOneNickName}</h5>
-                                                    <p className="text-white text-center">{series.teamOneName.name}</p>
-                                                    <img src={series.teamOneName.logo}
-                                                         alt={series.teamOneName.name}
-                                                         style={{width: '60px', height: '60px'}}
-                                                         loading="lazy"/>
-                                                </div>
-                                                <div className="d-flex flex-row justify-content-center align-items-center gap-3 mx-4">
-                                                    <h2 className="mb-1">{series.playerOneWins}</h2>
-                                                    <h4>:</h4>
-                                                    <h2 className="mb-1">{series.playerTwoWins}</h2>
-                                                </div>
-                                                <div className="d-flex flex-column justify-content-center align-items-center text-center">
-                                                    <h5 className="text-white mb-4 mt-3">{series.playerTwoNickName}</h5>
-                                                    <p className="text-white">{series.teamTwoName.name}</p>
-                                                    <img src={series.teamTwoName.logo}
-                                                         alt={series.teamTwoName.name}
-                                                         style={{width: '60px', height: '60px'}}
-                                                         loading="lazy"/>
-                                                </div>
-                                            </div>
-                                            <p className="text-white mt-3">{series.completed ? series.winner + " 🏆" : "In progress ⌛️"}</p>
-                                        </div>
+                                         onKeyDown={e => e.key === 'Enter' && navigate(`/series/${series.seriesId}`)}
+                                         className={`glass-card${series.completed ? " is-done" : ""}`}>
+                                        <SeriesBlock {...seriesBlockProps(series)}/>
                                     </div>
                                 ))}
                                 {seriesList.length === 0 && (
-                                    <h5 className="text-center text-white bg-dark p-3 rounded-5">
+                                    <div className="glass empty-state">
                                         {isFiltered ? "No series found for this filter." : "No series yet."}
-                                    </h5>
+                                    </div>
                                 )}
                                 {hasMore && (
-                                    <div className="d-flex justify-content-center">
-                                        <button className=" btn btn-outline-light m-2 p-1 px-3 rounded-5"
-                                                onClick={handleLoadMore}
-                                                disabled={loadingMore}>
-                                            {loadingMore ? "Loading... ⏳" : "Load More"}
-                                        </button>
-                                    </div>
+                                    <button className="btn btn-outline-light rounded-5 px-4"
+                                            onClick={handleLoadMore}
+                                            disabled={loadingMore}>
+                                        {loadingMore
+                                            ? <><span className="spinner-border spinner-border-sm me-2"></span>Loading…</>
+                                            : "Load more"}
+                                    </button>
                                 )}
                             </div>
                         )}

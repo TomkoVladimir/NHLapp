@@ -1,5 +1,6 @@
 import React, {useEffect, useState} from "react";
 import ValidationPopup from "./ValidationPopUp.jsx";
+import {Modal} from "./Modal.jsx";
 
 const apiBaseUrl = import.meta.env.VITE_API_BASE_URL;
 
@@ -89,12 +90,11 @@ export const AddPlayOffPopUp = ({onClose, setReload}) => {
 
     return (
         <>
-            <div className="popup bg-white p-4 rounded-5 shadow position-absolute top-50 start-50 translate-middle"
-                 style={{zIndex: 999, width: '400px'}}>
-                <h4 className="mb-3 text-dark pb-3 text-center">New Play-Off 🏆</h4>
+            <Modal width={440}>
+                <h4 className="modal-title">New Play-Off 🏆</h4>
 
                 <div className="mb-3">
-                    <label htmlFor="playerName" className="form-label text-dark">Title</label>
+                    <label htmlFor="playOffTitle" className="form-label">Title</label>
                     <input
                         type="text"
                         maxLength={20}
@@ -170,14 +170,14 @@ export const AddPlayOffPopUp = ({onClose, setReload}) => {
                     ))}
                 </select>
                 {error && <div className="rounded-5 alert alert-danger mt-3 text-center">{error}</div>}
-                <div className="d-flex justify-content-between pt-3">
-                    <button className="btn btn-primary rounded-5" onClick={handleSubmit}>Submit</button>
+                <div className="d-flex justify-content-between gap-2 pt-3">
                     <button className="btn btn-secondary rounded-5" onClick={() => onClose(false)}>Cancel</button>
+                    <button className="btn btn-primary rounded-5" onClick={handleSubmit}>Submit</button>
                 </div>
                 {showValidationPopUp && (
                     <ValidationPopup onConfirm={handleCodeConfirm} onCancel={handleCodeCancel} error={validationError}/>
                 )}
-            </div>
+            </Modal>
         </>
     )
 }

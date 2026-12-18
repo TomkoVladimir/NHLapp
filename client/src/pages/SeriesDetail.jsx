@@ -3,6 +3,8 @@ import {Navbar} from "../components/Navbar.jsx";
 import React, {useEffect, useState} from "react";
 import {useNavigate, useParams} from "react-router-dom";
 import {EditMatchPopUp} from "../components/EditMatchPopUp.jsx";
+import {SeriesBlock} from "../components/SeriesBlock.jsx";
+import {seriesBlockProps} from "../components/seriesBlockProps.js";
 
 const apiBaseUrl = import.meta.env.VITE_API_BASE_URL;
 
@@ -33,116 +35,103 @@ export const SeriesDetail = () => {
             });
     }, [id, reload]);
 
-    if (!series) return <div className="text-white">Loading...</div>;
+    const homeClass = (match) => match.htScore == null ? "" : match.htScore > match.atScore ? "text-win" : "text-loss";
+    const awayClass = (match) => match.atScore == null ? "" : match.atScore > match.htScore ? "text-win" : "text-loss";
 
     return (
         <Sidebar>
             <Navbar>
-                <div className="series-bg p-4 text-white">
-                    <div className="container mt-4 text-white d-flex flex-column align-items-center">
-                        <div className="d-flex gap-5 align-items-center mb-4 justify-content-center">
-                            <div onClick={() => navigate(`/series`)}
-                                 style={{
-                                     cursor: 'pointer',
-                                 }}>
-                                <i className="bi bi-arrow-left fs-1"></i>
-                            </div>
-                            <h2 className="m-0">Series Details #{id}</h2>
-                        </div>
-                        <div className="finals"
-                             style={{
-                                 display: 'flex', flexDirection: 'column', height: '100vh', width: '100vw',
-                             }}>
-                            <div style={{flexGrow: 1, overflowY: 'auto', paddingBottom: '250px', width: '100%'}}>
-                                <div className="series-details">
-                                    <div className="mb-3">
-                                        <strong>Created:</strong>{' '}
-                                        {new Date(series.createdAt).toLocaleDateString('en-GB')}
-                                    </div>
-                                    <div className="d-flex gap-4 align-items-center mb-4">
-                                        <div className="text-center">
-                                            <h5>{series.playerOneNickName}</h5>
-                                            <p>{series.teamOneName.name}</p>
-                                            <img src={series.teamOneName.logo} alt="Team 1" width={60}/>
-                                        </div>
-                                        <strong>vs</strong>
-                                        <div className="text-center">
-                                            <h5>{series.playerTwoNickName}</h5>
-                                            <p>{series.teamTwoName.name}</p>
-                                            <img src={series.teamTwoName.logo} alt="Team 2" width={60}/>
-                                        </div>
-                                    </div>
-                                    {series.winner && <h2 className="text-white pb-3">🏆 {series.winner} 🏆</h2>}
-                                    <div className="bg-light mb-3 d-flex flex-row justify-content-center align-items-center rounded-2 gap-3 px-3 p-1">
-                                        <h4 className="mb-0 text-dark fw-bold">{series.playerOneWins}</h4>
-                                        <h5 className="mb-0 text-dark">:</h5>
-                                        <h4 className="mb-0 text-dark fw-bold">{series.playerTwoWins}</h4>
-                                    </div>
-                                    <h3 className="pb-3">Matches</h3>
-                                    {matches.length > 0 ? (
-                                        <div className=" rounded-4 overflow-hidden border border-light">
-                                            <div style={{
-                                                maxHeight: '75vh',
-                                                overflowY: 'auto',
-                                                backgroundColor: 'rgba(0, 0, 0, 0.80)',
-                                                boxShadow: '0 4px 12px rgba(0, 0, 0, 0.5)',
-                                            }}>
-                                                <div className="table-responsive table-width-responsive">
-                                                    <table className="table custom-striped table-light text-center align-middle m-0">
-                                                        <thead>
-                                                        <tr>
-                                                            <th>Date</th>
-                                                            <th>Home</th>
-                                                            <th>Away</th>
-                                                            <th>Score</th>
-                                                            <th>OT</th>
-                                                            <th></th>
-                                                        </tr>
-                                                        </thead>
-                                                        <tbody>
-                                                        {matches.map(match => (
-                                                            <tr key={match.id}>
-                                                                <td className="bg-transparent px-4 text-white">{new Date(match.matchDate).toLocaleDateString('en-GB')}</td>
-                                                                <td className="bg-transparent px-4"
-                                                                    style={{
-                                                                        color: match.htScore > match.atScore ? '#B0DB9C' : match.htScore == null ? 'white' : '#FE5D26',
-                                                                    }}
-                                                                >{match.homeTeam.name}</td>
-                                                                <td className="bg-transparent px-4"
-                                                                    style={{
-                                                                        color: match.htScore < match.atScore ? '#B0DB9C' : match.atScore == null ? 'white' : '#FE5D26',
-                                                                    }}>
-                                                                    {match.awayTeam.name}</td>
-                                                                <td className="bg-transparent px-4 text-white w-score">{match.htScore} : {match.atScore}</td>
-                                                                <td className="bg-transparent px-4 text-white">{match.overTime ?
-                                                                    <i className="bi bi-check"></i> : ""}</td>
-                                                                <td className="bg-transparent px-4 text-white">
-                                                                    <i
-                                                                        className="bi bi-pencil-square"
-                                                                        role="button"
-                                                                        onClick={() => setSelectedMatch(match)}
-                                                                    ></i>
-                                                                </td>
-                                                            </tr>
-                                                        ))}
-                                                        </tbody>
-                                                    </table>
-                                                    {selectedMatch && (
-                                                        <EditMatchPopUp
-                                                            match={selectedMatch}
-                                                            onClose={() => setSelectedMatch(null)}
-                                                            onSubmit={() => setReload(!reload)}
-                                                        />
-                                                    )}
-                                                </div>
-                                            </div>
-                                        </div>
-                                    ) : (
-                                        <h3 className="text-center text-white bg-dark p-3 rounded-5">Loading matches... ⏳</h3>
-                                    )}
+                <div className="series-bg">
+                    <header className="page-header page-header--row">
+                        <button className="icon-btn" aria-label="Back to series" onClick={() => navigate(`/series`)}>
+                            <i className="bi bi-arrow-left"></i>
+                        </button>
+                        <h1 className="page-title">Series #{id}</h1>
+                    </header>
+                    <div className="page-body">
+                        {!series ? (
+                            <div className="d-flex justify-content-center">
+                                <div className="loading-pill glass">
+                                    <span className="spinner-border spinner-border-sm"></span> Loading series…
                                 </div>
                             </div>
-                        </div>
+                        ) : (
+                            <>
+                                <div className={`glass detail-hero${series.completed ? " is-done" : ""}`}>
+                                    <SeriesBlock {...seriesBlockProps(series)}
+                                                 label={`Created ${new Date(series.createdAt).toLocaleDateString('en-GB')}`}/>
+                                </div>
+
+                                <h2 className="section-title text-center">Games</h2>
+                                {matches.length > 0 ? (
+                                    <div className="d-flex justify-content-center">
+                                        <div className="glass table-wrap" style={{width: 'auto'}}>
+                                            <div className="table-scroll">
+                                                <table className="table table-glass text-center align-middle">
+                                                    <thead>
+                                                    <tr>
+                                                        <th>#</th>
+                                                        <th>Date</th>
+                                                        <th>Home</th>
+                                                        <th>Away</th>
+                                                        <th>Score</th>
+                                                        <th>OT</th>
+                                                        <th></th>
+                                                    </tr>
+                                                    </thead>
+                                                    <tbody>
+                                                    {matches.map((match, index) => (
+                                                        <tr key={match.id}>
+                                                            <td className="text-muted-glass">{index + 1}</td>
+                                                            <td className="text-muted-glass">{new Date(match.matchDate).toLocaleDateString('en-GB')}</td>
+                                                            <td className={homeClass(match)}>
+                                                                <span className="team-cell">
+                                                                    <img className="team-logo" src={match.homeTeam.logo} alt="" loading="lazy"/>
+                                                                    {match.homeTeam.name}
+                                                                </span>
+                                                            </td>
+                                                            <td className={awayClass(match)}>
+                                                                <span className="team-cell">
+                                                                    {match.awayTeam.name}
+                                                                    <img className="team-logo" src={match.awayTeam.logo} alt="" loading="lazy"/>
+                                                                </span>
+                                                            </td>
+                                                            <td className="w-score">
+                                                                {match.htScore == null
+                                                                    ? <span className="text-muted-glass fw-normal">Not played</span>
+                                                                    : `${match.htScore} : ${match.atScore}`}
+                                                            </td>
+                                                            <td>{match.overTime ? <i className="bi bi-check-lg" style={{color: 'var(--accent)'}}></i> : ""}</td>
+                                                            <td>
+                                                                <button className="icon-btn icon-btn--sm"
+                                                                        title={match.htScore == null ? "Enter result" : "Edit result"}
+                                                                        onClick={() => setSelectedMatch(match)}>
+                                                                    <i className="bi bi-pencil"></i>
+                                                                </button>
+                                                            </td>
+                                                        </tr>
+                                                    ))}
+                                                    </tbody>
+                                                </table>
+                                            </div>
+                                        </div>
+                                    </div>
+                                ) : (
+                                    <div className="d-flex justify-content-center">
+                                        <div className="loading-pill glass">
+                                            <span className="spinner-border spinner-border-sm"></span> Loading matches…
+                                        </div>
+                                    </div>
+                                )}
+                                {selectedMatch && (
+                                    <EditMatchPopUp
+                                        match={selectedMatch}
+                                        onClose={() => setSelectedMatch(null)}
+                                        onSubmit={() => setReload(!reload)}
+                                    />
+                                )}
+                            </>
+                        )}
                     </div>
                 </div>
             </Navbar>

@@ -9,6 +9,7 @@ import React, {useEffect, useState} from "react";
 import DatePicker from "react-datepicker";
 import "react-datepicker/dist/react-datepicker.css";
 import ValidationPopup from "./ValidationPopUp.jsx";
+import {Modal} from "./Modal.jsx";
 
 const apiBaseUrl = import.meta.env.VITE_API_BASE_URL;
 
@@ -111,11 +112,10 @@ export const AddMatchPopUp = ({onClose, setReload}) => {
 
     return (
         <>
-            <div className="popup bg-white p-4 rounded-5 shadow position-absolute top-50 start-50 translate-middle"
-                 style={{zIndex: 999, width: '400px'}}>
-                <h4 className="mb-3 text-center">New Match</h4>
+            <Modal width={420}>
+                <h4 className="modal-title">New Match</h4>
                 <div className="mb-3">
-                    <label className="form-label m-2">Match Date</label>
+                    <label className="form-label">Match Date</label>
                     <DatePicker
                         selected={newMatch.matchDate}
                         onChange={(date) => setNewMatch({ ...newMatch, matchDate: dayjs(date).tz('Europe/Bratislava').format('YYYY-MM-DDTHH:mm:ss')})}
@@ -165,14 +165,14 @@ export const AddMatchPopUp = ({onClose, setReload}) => {
                     <label className="form-check-label">Overtime</label>
                 </div>
                 {error && <div className="rounded-5 alert alert-danger mt-3 text-center">{error}</div>}
-                <div className="d-flex justify-content-between">
-                    <button className="btn btn-primary rounded-5" onClick={handleSubmit}>Submit</button>
+                <div className="d-flex justify-content-between gap-2">
                     <button className="btn btn-secondary rounded-5" onClick={() => onClose(false)}>Cancel</button>
+                    <button className="btn btn-primary rounded-5" onClick={handleSubmit}>Submit</button>
                 </div>
                 {showValidationPopUp && (
                     <ValidationPopup onConfirm={handleCodeConfirm} onCancel={handleCodeCancel} error={validationError}/>
                 )}
-            </div>
+            </Modal>
         </>
     )
 }

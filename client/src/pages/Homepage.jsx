@@ -7,7 +7,7 @@ import {useNavigate} from "react-router-dom";
 const apiBaseUrl = import.meta.env.VITE_API_BASE_URL;
 
 const Homepage = () => {
-    const [allStats, setAllStats] = useState([])
+    const [allStats, setAllStats] = useState(null)
     const [recentSeries, setRecentSeries] = useState(null)
     const navigate = useNavigate();
 
@@ -22,6 +22,7 @@ const Homepage = () => {
                 setAllStats(data);
             } catch (error) {
                 console.error("Error fetching all stats:", error);
+                setAllStats([]);
             }
         };
 
@@ -40,82 +41,94 @@ const Homepage = () => {
         <Sidebar>
             <Navbar>
                 <div className="homepage-bg">
-                    <div className="recentSeries p-3 px-4 rounded-5"
-                         style={{backgroundColor: 'rgba(0, 0, 0, 0.8)'}}>
-                        <h4 className="mb-2">Last series</h4>
-                        {recentSeries === null ? (
-                            <p className="text-center mb-0">Loading series... ⏳</p>
-                        ) : recentSeries.length === 0 ? (
-                            <p className="text-center mb-0">No series played yet.</p>
-                        ) : (
-                            <div className="d-flex flex-column gap-2">
-                                {recentSeries.map(series => (
-                                    <div key={series.seriesId}
-                                         role="button"
-                                         title="Show series detail"
-                                         onClick={() => navigate(`/series/${series.seriesId}`)}
-                                         className="recentSeries-card rounded-4 px-3 py-1"
-                                         style={{backgroundColor: series.completed ? 'rgba(30, 130, 76, 0.90)' : 'rgba(255, 255, 255, 0.08)'}}>
-                                        <div className="d-flex align-items-center justify-content-between gap-2">
-                                            <span className="recentSeries-player text-end">{series.playerOneNickName}</span>
-                                            <img src={series.teamOneName.logo} alt={series.teamOneName.name}
-                                                 style={{width: '28px', height: '28px'}} loading="lazy"/>
-                                            <span className="fw-bold text-nowrap">{series.playerOneWins} : {series.playerTwoWins}</span>
-                                            <img src={series.teamTwoName.logo} alt={series.teamTwoName.name}
-                                                 style={{width: '28px', height: '28px'}} loading="lazy"/>
-                                            <span className="recentSeries-player">{series.playerTwoNickName}</span>
-                                        </div>
-                                        <div className="text-center small mt-1" style={{opacity: 0.8}}>
-                                            {new Intl.DateTimeFormat('en-GB').format(new Date(series.createdAt))}
-                                            {" · "}
-                                            {series.completed ? series.winner + " 🏆" : "In progress ⌛️"}
-                                        </div>
-                                    </div>
-                                ))}
+                    <div className="home-grid">
+                        <section className="home-series glass home-card">
+                            <div className="d-flex justify-content-between align-items-center">
+                                <h2 className="section-title m-0">Last series</h2>
+                                <button className="btn btn-link btn-sm p-0 text-decoration-none" onClick={() => navigate('/series')}>
+                                    View all <i className="bi bi-arrow-right"></i>
+                                </button>
                             </div>
-                        )}
-                    </div>
-                    <div className="topPlayers p-5 rounded-5"
-                         style={{marginLeft: '100px', marginBottom: '30px', backgroundColor: 'rgba(0, 0, 0, 0.8)'}}>
-                        <h2 className="mb-4"> Top players</h2>
-                        {allStats.length > 0 ? (
-                            <table style={{width: '100%'}}>
-                                <thead>
-                                <tr>
-                                    <th style={{padding: '8px'}}>#</th>
-                                    <th style={{padding: '8px'}}>Player</th>
-                                    <th style={{padding: '8px'}}>Efficiency</th>
-                                </tr>
-                                </thead>
-                                <tbody>
-                                {allStats.slice(0, 5).map((player, index) => (
-                                    <tr key={index}>
-                                        <td style={{padding: '8px'}}>{index + 1}</td>
-                                        <td style={{padding: '8px'}}>{player.playerName}</td>
-                                        <td style={{padding: '8px', textAlign: 'right'}}>{player.efficiency.toFixed(3)}</td>
-                                    </tr>
-                                ))}
-                                </tbody>
-                            </table>
-                        ) : (
-                            <p className="text-center">Loading player stats... ⏳</p>
-                        )}
-                    </div>
-                    <img className="logo"
-                         style={{marginRight: '200px', marginTop: '50px'}}
-                         src={logo}
-                         alt="Logo"
-                    ></img>
-                    <div className="email-paragraph text-center">
-                        <h4>If you have any questions or need help, please contact support.</h4>
-                        <a href="mailto:tomko.vladimir1@gmail.com" className="text-white">
-                            <i className="bi bi-envelope-at fs-1" style={{ cursor: 'pointer' }}></i>
-                        </a>
+                            <div className="mt-3">
+                                {recentSeries === null ? (
+                                    <div className="text-muted-glass small">
+                                        <span className="spinner-border spinner-border-sm me-2"></span>Loading series…
+                                    </div>
+                                ) : recentSeries.length === 0 ? (
+                                    <p className="text-muted-glass mb-0">No series played yet.</p>
+                                ) : (
+                                    <div className="d-flex flex-column gap-2">
+                                        {recentSeries.map(series => (
+                                            <div key={series.seriesId}
+                                                 role="button"
+                                                 tabIndex={0}
+                                                 title="Show series detail"
+                                                 onClick={() => navigate(`/series/${series.seriesId}`)}
+                                                 onKeyDown={e => e.key === 'Enter' && navigate(`/series/${series.seriesId}`)}
+                                                 className={`mini-card px-3 py-2${series.completed ? " is-done" : ""}`}>
+                                                <div className="d-flex align-items-center justify-content-between gap-2">
+                                                    <span className={`recentSeries-player text-end${series.completed && series.winner === series.playerOneNickName ? " text-win" : ""}`}>
+                                                        {series.playerOneNickName}
+                                                    </span>
+                                                    <img className="team-logo" src={series.teamOneName.logo} alt={series.teamOneName.name} loading="lazy"/>
+                                                    <span className="w-score px-1">{series.playerOneWins} : {series.playerTwoWins}</span>
+                                                    <img className="team-logo" src={series.teamTwoName.logo} alt={series.teamTwoName.name} loading="lazy"/>
+                                                    <span className={`recentSeries-player${series.completed && series.winner === series.playerTwoNickName ? " text-win" : ""}`}>
+                                                        {series.playerTwoNickName}
+                                                    </span>
+                                                </div>
+                                                <div className="d-flex justify-content-between align-items-center mt-1 small text-muted-glass">
+                                                    <span>{new Intl.DateTimeFormat('en-GB').format(new Date(series.createdAt))}</span>
+                                                    <span className={`status-pill ${series.completed ? "done" : "live"}`}>
+                                                        {series.completed ? "Finished" : "In progress"}
+                                                    </span>
+                                                </div>
+                                            </div>
+                                        ))}
+                                    </div>
+                                )}
+                            </div>
+                        </section>
+
+                        <section className="home-players glass home-card">
+                            <div className="d-flex justify-content-between align-items-center mb-2">
+                                <h2 className="section-title m-0">Top players</h2>
+                                <span className="section-title m-0">Efficiency</span>
+                            </div>
+                            {allStats === null ? (
+                                <div className="text-muted-glass small">
+                                    <span className="spinner-border spinner-border-sm me-2"></span>Loading player stats…
+                                </div>
+                            ) : allStats.length === 0 ? (
+                                <p className="text-muted-glass mb-0">No stats yet.</p>
+                            ) : (
+                                <ol className="rank-list">
+                                    {allStats.slice(0, 5).map((player, index) => (
+                                        <li key={player.playerName} className="rank-row">
+                                            <span className={`rank-badge rank-${index + 1}`}>{index + 1}</span>
+                                            <span className="rank-name">{player.playerName}</span>
+                                            <span className="rank-value">{player.efficiency.toFixed(3)}</span>
+                                        </li>
+                                    ))}
+                                </ol>
+                            )}
+                        </section>
+
+                        <div className="home-logo">
+                            <img src={logo} alt="NHL"/>
+                        </div>
+
+                        <section className="home-contact glass home-card">
+                            <p className="mb-0 fw-semibold">Questions or need help?</p>
+                            <p className="text-muted-glass small mb-0">Contact support</p>
+                            <a href="mailto:tomko.vladimir1@gmail.com" aria-label="Send email to support">
+                                <i className="bi bi-envelope-at"></i>
+                            </a>
+                        </section>
                     </div>
                 </div>
             </Navbar>
         </Sidebar>
-
     )
 }
 

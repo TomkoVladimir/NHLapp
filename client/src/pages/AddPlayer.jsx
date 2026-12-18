@@ -60,66 +60,68 @@ const AddPlayer = () => {
         setShowValidationPopup(false);
     };
 
-    return (<>
-            <Sidebar>
-                <Navbar>
-                    <div className="add-player-bg d-flex flex-column align-items-center justify-content-center">
-                        <div className="container responsive-width-addPlayer">
-                            <h2 className="text-center text-white p-4">Add New Player</h2>
-                            <form className="bg-white p-4 rounded-5 shadow" onSubmit={handleSubmit}>
-                                <div className="mb-3">
-                                    <label htmlFor="playerName" className="form-label">First Name*</label>
-                                    <input
-                                        type="text"
-                                        maxLength={20}
-                                        className="form-control rounded-5"
-                                        id="firstName"
-                                        value={player.firstName}
-                                        onChange={handleChange}
-                                        required
-                                        placeholder="Enter first name"/>
-                                </div>
-                                <div className="mb-3">
-                                    <label htmlFor="playerName" className="form-label">Last Name*</label>
-                                    <input
-                                        type="text"
-                                        maxLength={20}
-                                        className="form-control rounded-5"
-                                        id="lastName"
-                                        value={player.lastName}
-                                        onChange={handleChange}
-                                        required
-                                        placeholder="Enter last name"/>
-                                </div>
-                                <div className="mb-3">
-                                    <label htmlFor="playerNickName" className="form-label">Nickname*</label>
-                                    <input
-                                        type="text"
-                                        maxLength={12}
-                                        className="form-control rounded-5"
-                                        id="nickName"
-                                        value={player.nickName}
-                                        onChange={handleChange}
-                                        required
-                                        placeholder="Enter player nickname"/>
-                                </div>
-                                {error && <p className="text-danger mt-3 text-center">{error}</p>}
-                                {confirmation ?
-                                    <p className="text-success text-center">Player added successfully!</p>
-                                    :
-                                    <div className="d-flex justify-content-center">
-                                        <button type="submit" className="btn btn-primary rounded-5 ">Add Player</button>
-                                    </div>
-                                }
-                            </form>
-                            {showValidationPopUp && (
-                                <ValidationPopup onConfirm={handleCodeConfirm} onCancel={handleCodeCancel} error={validationError}/>
-                            )}
-                        </div>
+    return (
+        <Sidebar>
+            <Navbar>
+                <div className="add-player-bg">
+                    <header className="page-header">
+                        <h1 className="page-title">Add New Player</h1>
+                        <p className="page-subtitle">Join the league and start tracking your games.</p>
+                    </header>
+                    <div className="page-body">
+                        <form className="glass form-card" onSubmit={handleSubmit}>
+                            <div className="mb-3">
+                                <label htmlFor="firstName" className="form-label">First Name*</label>
+                                <input
+                                    type="text"
+                                    maxLength={20}
+                                    className="form-control rounded-5"
+                                    id="firstName"
+                                    value={player.firstName}
+                                    onChange={handleChange}
+                                    required
+                                    placeholder="Enter first name"/>
+                            </div>
+                            <div className="mb-3">
+                                <label htmlFor="lastName" className="form-label">Last Name*</label>
+                                <input
+                                    type="text"
+                                    maxLength={20}
+                                    className="form-control rounded-5"
+                                    id="lastName"
+                                    value={player.lastName}
+                                    onChange={handleChange}
+                                    required
+                                    placeholder="Enter last name"/>
+                            </div>
+                            <div className="mb-4">
+                                <label htmlFor="nickName" className="form-label">Nickname*</label>
+                                <input
+                                    type="text"
+                                    maxLength={12}
+                                    className="form-control rounded-5"
+                                    id="nickName"
+                                    value={player.nickName}
+                                    onChange={handleChange}
+                                    required
+                                    placeholder="Enter player nickname"/>
+                            </div>
+                            {error && <div className="rounded-5 alert alert-danger py-2 text-center">{error}</div>}
+                            {confirmation ?
+                                <p className="success-note mb-0"><i className="bi bi-check-circle me-1"></i>Player added successfully!</p>
+                                :
+                                <button type="submit" className="btn btn-primary rounded-5 w-100">
+                                    <i className="bi bi-person-plus me-1"></i> Add Player
+                                </button>
+                            }
+                        </form>
+                        {showValidationPopUp && (
+                            <ValidationPopup onConfirm={handleCodeConfirm} onCancel={handleCodeCancel} error={validationError}/>
+                        )}
                     </div>
-                </Navbar>
-            </Sidebar>
-        </>
+                </div>
+            </Navbar>
+        </Sidebar>
     )
 }
 

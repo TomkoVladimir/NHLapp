@@ -39,114 +39,95 @@ const Matches = () => {
         fetchMatches(offset + limit);
     };
 
+    const resultClass = (points) => points == null ? "" : points > 1 ? "text-win" : "text-loss";
+
     return (
         <Sidebar>
             <Navbar>
-                <div className="overall-bg" style={{height: '100vh'}}>
-                    <div className="d-flex flex-column align-items-center justify-content-center h-100">
-                        <h2 className="text-white mb-4 text-center p-3">Match Results</h2>
-                        <button className="btn btn-primary mb-4 justify-content-center rounded-5" onClick={() => setShowPopup(true)}>
-                            + Add Match
+                <div className="overall-bg">
+                    <header className="page-header">
+                        <h1 className="page-title">Match Results</h1>
+                        <button className="btn btn-primary rounded-5" onClick={() => setShowPopup(true)}>
+                            <i className="bi bi-plus-lg me-1"></i> Add Match
                         </button>
                         {showPopup && <AddMatchPopUp onClose={setShowPopup} setReload={setReload}></AddMatchPopUp>}
+                    </header>
+                    <div className="page-body d-flex flex-column align-items-center">
                         {loading ? (
-                            <h3 className="text-center text-white bg-dark p-3 rounded-5">
-                                Loading matches...⏳
-                            </h3>
+                            <div className="loading-pill glass">
+                                <span className="spinner-border spinner-border-sm"></span> Loading matches…
+                            </div>
                         ) : (
-                            <div className=" rounded-4 overflow-hidden border border-light">
-                                <div style={{
-                                    maxHeight: '75vh',
-                                    overflowY: 'auto',
-                                    backgroundColor: 'rgba(0, 0, 0, 0.80)',
-                                    boxShadow: '0 4px 12px rgba(0, 0, 0, 0.5)',
-                                }}>
-                                    <div className="table-responsive table-width-responsive">
-                                        <table className="table custom-striped table-light text-center align-middle m-0">
-                                            <thead>
-                                            <tr>
-                                                <th>Date</th>
-                                                <th className="px-3">Home Player</th>
-                                                <th className="px-3">Away Player</th>
-                                                <th>Home Team</th>
-                                                <th>Away Team</th>
-                                                <th>Score</th>
-                                                <th title="Overtime" className="px-3">OT</th>
-                                                <th title="Home Team Points">HT PTS</th>
-                                                <th title="Away Team Points">AT PTS</th>
-                                                <th className="px-3">Action</th>
+                            <div className="glass table-wrap" style={{width: 'auto'}}>
+                                <div className="table-scroll">
+                                    <table className="table table-glass text-center align-middle">
+                                        <thead>
+                                        <tr>
+                                            <th>Date</th>
+                                            <th>Home Player</th>
+                                            <th>Away Player</th>
+                                            <th>Home Team</th>
+                                            <th>Away Team</th>
+                                            <th>Score</th>
+                                            <th title="Overtime">OT</th>
+                                            <th title="Home Team Points">HT PTS</th>
+                                            <th title="Away Team Points">AT PTS</th>
+                                            <th></th>
+                                        </tr>
+                                        </thead>
+                                        <tbody>
+                                        {matches.map((match, index) => (
+                                            <tr key={index}>
+                                                <td className="text-muted-glass">{new Date(match.matchDate).toLocaleDateString('en-GB')}</td>
+                                                <td className={resultClass(match.htPoints)}>{match.htPlayerNickName}</td>
+                                                <td className={resultClass(match.atPoints)}>{match.atPlayerNickName}</td>
+                                                <td>
+                                                    <span className="team-cell">
+                                                        <img className="team-logo" src={match.homeTeam.logo} alt="" loading="lazy"/>
+                                                        {match.homeTeam.name}
+                                                    </span>
+                                                </td>
+                                                <td>
+                                                    <span className="team-cell">
+                                                        {match.awayTeam.name}
+                                                        <img className="team-logo" src={match.awayTeam.logo} alt="" loading="lazy"/>
+                                                    </span>
+                                                </td>
+                                                <td className="w-score">{match.htScore == null ? <span className="text-muted-glass fw-normal">–</span> : `${match.htScore} : ${match.atScore}`}</td>
+                                                <td>{match.overTime ? <i className="bi bi-check-lg" style={{color: 'var(--accent)'}}></i> : ""}</td>
+                                                <td>{match.htPoints}</td>
+                                                <td>{match.atPoints}</td>
+                                                <td>
+                                                    {match.seriesId ? (
+                                                        <button className="icon-btn icon-btn--sm" aria-disabled="true"
+                                                                title="Series match can not be deleted">
+                                                            <i className="bi bi-trash3"></i>
+                                                        </button>
+                                                    ) : (
+                                                        <button className="icon-btn icon-btn--sm icon-btn--danger" title="Delete match"
+                                                                onClick={() => setMatchToDelete(match.id)}>
+                                                            <i className="bi bi-trash3"></i>
+                                                        </button>
+                                                    )}
+                                                    {matchToDelete === match.id && (
+                                                        <DeleteMatchPopUp
+                                                            matchId={match.id}
+                                                            onClose={() => setMatchToDelete(null)}
+                                                            setReload={setReload}
+                                                        />
+                                                    )}
+                                                </td>
                                             </tr>
-                                            </thead>
-                                            <tbody>
-                                            {matches.map((match, index) => (
-                                                <tr key={index}>
-                                                    <td className="text-light bg-transparent px-4">{new Date(match.matchDate).toLocaleDateString('en-GB')}</td>
-                                                    <td className="bg-transparent px-4"
-                                                        style={{
-                                                            color: match.htPoints > 1 ? '#B0DB9C' : match.htPoints == null ? 'white' : '#FE5D26',
-                                                            fontWeight: match.htPoints > 1 ? 'bold' : '',
-                                                        }}>
-                                                        {match.htPlayerNickName}
-                                                    </td>
-                                                    <td className="bg-transparent px-4"
-                                                        style={{
-                                                            color: match.atPoints > 1 ? '#B0DB9C' : match.atPoints == null ? 'white' : '#FE5D26',
-                                                            fontWeight: match.atPoints > 1 ? 'bold' : '',
-                                                        }}>
-                                                        {match.atPlayerNickName}
-                                                    </td>
-                                                    <td className="text-light bg-transparent px-4">
-                                                        <div className="d-flex align-items-center justify-content-center gap-2">
-                                                            <img src={match.homeTeam.logo}
-                                                                 alt={match.homeTeam.name}
-                                                                 style={{width: '30px', height: '30px'}}
-                                                                 loading="lazy"/>
-                                                            <span>{match.homeTeam.name}</span>
-                                                        </div>
-                                                    </td>
-                                                    <td className="text-light bg-transparent px-4">
-                                                        <div className="d-flex align-items-center justify-content-center gap-2">
-                                                            {match.awayTeam.name}
-                                                            <img src={match.awayTeam.logo}
-                                                                 alt={match.awayTeam.name}
-                                                                 style={{width: '30px', height: '30px'}}
-                                                                 loading="lazy"/>
-                                                        </div>
-                                                    </td>
-                                                    <td className="text-light bg-transparent w-score">{match.htScore} : {match.atScore}</td>
-                                                    <td className="text-light bg-transparent">
-                                                        {match.overTime ? <i className="bi bi-check"></i> : ""}
-                                                    </td>
-                                                    <td className="text-light bg-transparent">{match.htPoints}</td>
-                                                    <td className="text-light bg-transparent">{match.atPoints}</td>
-                                                    <td className="text-light bg-transparent">
-                                                        {match.seriesId ? <i title="Series match can not be deleted"
-                                                                             className="bi bi-x-square-fill text-secondary"></i> :
-                                                            <div title="Delete match" onClick={() => setMatchToDelete(match.id)}
-                                                                 style={{cursor: 'pointer'}}>
-                                                                <i className="bi bi-x-square-fill text-danger"></i>
-                                                            </div>}
-                                                        {matchToDelete === match.id && (
-                                                            <DeleteMatchPopUp
-                                                                matchId={match.id}
-                                                                onClose={() => setMatchToDelete(null)}
-                                                                setReload={setReload}
-                                                            />
-                                                        )}
-                                                    </td>
-                                                </tr>
-                                            ))}
-                                            </tbody>
-                                        </table>
-                                        {matches.length % limit === 0 && (
-                                            <div className="d-flex justify-content-center">
-                                                <button className=" btn btn-outline-light m-2 p-1 px-3 rounded-5"
-                                                        onClick={handleLoadMore}>
-                                                    Load More
-                                                </button>
-                                            </div>
-                                        )}
-                                    </div>
+                                        ))}
+                                        </tbody>
+                                    </table>
+                                    {matches.length % limit === 0 && (
+                                        <div className="d-flex justify-content-center p-3">
+                                            <button className="btn btn-outline-light btn-sm rounded-5 px-4" onClick={handleLoadMore}>
+                                                Load more
+                                            </button>
+                                        </div>
+                                    )}
                                 </div>
                             </div>
                         )}

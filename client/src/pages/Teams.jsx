@@ -35,59 +35,54 @@ const Teams = () => {
     return (
         <Sidebar>
             <Navbar>
-                <div className="teams-bg p-5 d-flex flex-column align-items-center justify-content-center">
-                    <h2 className="text-white mb-4">Team Standings 24/25</h2>
-                    <div className="d-flex flex-column flex-md-row">
-                        <button className="btn m-4 rounded-5" style={{backgroundColor: 'white'}} onClick={generateRandomTeam} disabled={spinning}>
-                            🎲 Generate Random Team
-                        </button>
-                        {randomTeam && (
-                            <div
-                                className="d-flex flex-row text-center text-white m-4 rounded justify-content-center align-items-center rounded-5 gap-2"
-                                style={{
-                                    backgroundColor: 'rgba(0,0,0,0.9)',
-                                    width: '280px'
-                                }}>
-                                <h5 style={{margin: '8px'}}>{randomTeam.name}</h5>
-                                <img src={randomTeam.logo} alt={randomTeam.name} style={{width: '40px'}}/>
+                <div className="teams-bg">
+                    <header className="page-header">
+                        <h1 className="page-title">NHL Teams</h1>
+                        <p className="page-subtitle">Team Standings 24/25</p>
+                        <div className="d-flex flex-column flex-md-row align-items-center gap-3">
+                            <button className="btn btn-primary rounded-5" onClick={generateRandomTeam} disabled={spinning || !teams.length}>
+                                🎲 Generate Random Team
+                            </button>
+                            {randomTeam && (
+                                <div className={`random-team glass${spinning ? " is-spinning" : ""}`} aria-live="polite">
+                                    <img src={randomTeam.logo} alt=""/>
+                                    <span className="fw-bold">{randomTeam.name}</span>
+                                </div>
+                            )}
+                        </div>
+                    </header>
+                    <div className="page-body d-flex flex-column align-items-center">
+                        {teams.length > 0 ? (
+                            <div className="glass table-wrap" style={{maxWidth: '560px'}}>
+                                <div className="table-scroll">
+                                    <table className="table table-glass text-center align-middle">
+                                        <thead>
+                                        <tr>
+                                            <th>#</th>
+                                            <th>Logo</th>
+                                            <th>Name</th>
+                                        </tr>
+                                        </thead>
+                                        <tbody>
+                                        {teams.map(team => (
+                                            <tr key={team.id}>
+                                                <td className="text-muted-glass fw-bold">{team.id}</td>
+                                                <td>
+                                                    <img src={team.logo} alt="" style={{width: '44px', height: '44px', objectFit: 'contain'}} loading="lazy"/>
+                                                </td>
+                                                <td className="fw-semibold text-start">{team.name}</td>
+                                            </tr>
+                                        ))}
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        ) : (
+                            <div className="loading-pill glass">
+                                <span className="spinner-border spinner-border-sm"></span> Loading teams…
                             </div>
                         )}
                     </div>
-                    {teams.length > 0 ? (
-                        <div
-                            className="responsive-width table-container"
-                            style={{
-                                maxHeight: '700px',
-                                overflowY: 'auto',
-                                backgroundColor: 'rgba(255, 255, 255, 0.80)',
-                                borderRadius: '16px',
-                                boxShadow: '0 4px 12px rgba(0, 0, 0, 0.5)'
-                            }}
-                        >
-                            <table className="table table-hover text-center align-middle mb-0" style={{backgroundColor: 'transparent'}}>
-                                <thead className="table-dark" style={{position: 'sticky', top: 0, zIndex: 1}}>
-                                <tr>
-                                    <th>#</th>
-                                    <th>Name</th>
-                                    <th>Logo</th>
-                                </tr>
-                                </thead>
-                                <tbody>
-                                {teams.map(team => (
-                                    <tr key={team.id}>
-                                        <td className="fw-bold bg-transparent">{team.id}</td>
-                                        <td className="bg-transparent">{team.name}</td>
-                                        <td className="bg-transparent">
-                                            <img src={team.logo} alt={team.name} style={{width: '50px', borderRadius: '8px'}}/>
-                                        </td>
-                                    </tr>
-                                ))}
-                                </tbody>
-                            </table>
-                        </div>
-                    ) : (
-                        <h3 className="text-center text-white bg-dark p-3 rounded-5">Loading teams... ⏳</h3>
-                    )}
                 </div>
             </Navbar>
         </Sidebar>
