@@ -3,6 +3,7 @@ package com.playground.example.learning.service.impl;
 import com.playground.example.learning.dto.SeriesDto.SeriesRequestDto;
 import com.playground.example.learning.dto.SeriesDto.SeriesResponseDto;
 import com.playground.example.learning.entity.*;
+import com.playground.example.learning.exception.InvalidMatchDataException;
 import com.playground.example.learning.exception.ResourceNotFoundException;
 import com.playground.example.learning.mapper.SeriesMapper;
 import com.playground.example.learning.repository.*;
@@ -12,10 +13,12 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
 import java.util.stream.Collectors;
 
 @Service
@@ -30,7 +33,12 @@ public class SeriesServiceImpl implements SeriesService
     private final PlayoffServiceImpl playoffService;
     private final PlayoffRepository playoffRepository;
 
+    private static final int WINS_TO_COMPLETE = 4;
+    private static final int INITIAL_MATCHES = 4;
+    private static final int MAX_MATCHES = 7;
+
     @Override
+    @Transactional
     public SeriesResponseDto createSeries(SeriesRequestDto dto)
     {
         if (dto.getPlayerOneNickName().equals(dto.getPlayerTwoNickName())) {
@@ -104,145 +112,154 @@ public class SeriesServiceImpl implements SeriesService
         return matches;
     }
 
+    @Override
+    @Transactional
     public void updateSeriesAfterMatch(Match match)
     {
         Series series = match.getSeries();
-        if(series == null || !match.getIsFinished()) return;
+        if(series == null || !Boolean.TRUE.equals(match.getIsFinished())) return;
 
-        int htScore = match.getHtScore();
-        int atScore = match.getAtScore();
+        recalculateSeries(series);
 
-        Player homePlayer = match.getHtPlayer();
-        Player awayPlayer = match.getAtPlayer();
-
-        if(htScore == atScore)
-        {
-            // Invalid NHL scenario: a playoff game can't end in a tie
-            throw new IllegalArgumentException("Match cannot end in a draw in a playoff series.");
-        }
-
-        // Determine winner and update series win count
-        Player winner = (htScore > atScore) ? homePlayer : awayPlayer;
-        if(winner.equals(series.getPlayerOne()))
-        {
-            series.setPlayerOneWins(series.getPlayerOneWins() + 1);
-        }
-        else if(winner.equals(series.getPlayerTwo()))
-        {
-            series.setPlayerTwoWins(series.getPlayerTwoWins() + 1);
-        }
-
-        // Check if the series is completed
-        if(series.getPlayerOneWins() == 4 || series.getPlayerTwoWins() == 4)
-        {
-            series.setCompleted(true);
-            if(series.getPlayerOneWins() == 4)
-            {
-                series.setWinner(series.getPlayerOne());
-            }
-            else
-            {
-                series.setWinner(series.getPlayerTwo());
-            }
-            seriesRepository.save(series);
-        }
-
-        // Count current matches
-        int totalMatches = matchRepository.countBySeries(series);
-        if(totalMatches >= 7) return; // Defensive check, though it shouldn't reach here
-
-        // Schedule next match in the series
-        if(series.getPlayerOneWins() == 1 && series.getPlayerTwoWins() == 1)
-        {
-            Match nextMatch = createNextSeriesMatch(series, totalMatches + 1);
-            matchRepository.save(nextMatch);
-        }
-        if((series.getPlayerOneWins() != 0 && series.getPlayerTwoWins() != 0) &&
-           (series.getPlayerOneWins() + series.getPlayerTwoWins() == 3) &&
-           totalMatches < 5)
-        {
-            Match nextMatch = createNextSeriesMatch(series, totalMatches + 1);
-            matchRepository.save(nextMatch);
-        }
-        if(series.getPlayerOneWins() == 2 && series.getPlayerTwoWins() == 2)
-        {
-            Match nextMatch = createNextSeriesMatch(series, totalMatches + 1);
-            matchRepository.save(nextMatch);
-        }
-        if((series.getPlayerOneWins() != 0 && series.getPlayerTwoWins() != 0) &&
-           (series.getPlayerOneWins() + series.getPlayerTwoWins() == 4) &&
-           totalMatches < 5)
-        {
-            Match nextMatch = createNextSeriesMatch(series, totalMatches + 1);
-            matchRepository.save(nextMatch);
-        }
-        if((series.getPlayerOneWins() > 1 && series.getPlayerTwoWins() > 1) &&
-           (series.getPlayerOneWins() + series.getPlayerTwoWins() == 5) &&
-           totalMatches < 6)
-        {
-            Match nextMatch = createNextSeriesMatch(series, totalMatches + 1);
-            matchRepository.save(nextMatch);
-        }
-        if(series.getPlayerOneWins() == 3 && series.getPlayerTwoWins() == 3)
-        {
-            Match nextMatch = createNextSeriesMatch(series, totalMatches + 1);
-            matchRepository.save(nextMatch);
-        }
-
-        // Save the updated series just in case
-        seriesRepository.save(series);
-
-        // After setting series as completed and saving it
         if(series.getPlayoff() != null)
         {
-            Playoff playoff = playoffRepository.findByIdWithSeries(series.getPlayoff().getId())
-                .orElseThrow(() -> new ResourceNotFoundException("Playoff not found"));
-            List<Series> allSeries = playoff.getSeries();
+            updatePlayoffProgress(series);
+        }
+    }
 
-            // If it's still in semifinals stage
-            if(allSeries.size() == 2 && allSeries.get(0).isCompleted() && allSeries.get(1).isCompleted())
+    /**
+     * Recomputes the series state from all its finished matches, so that editing a match
+     * (even repeatedly or changing its winner) always leads to a consistent result.
+     */
+    private void recalculateSeries(Series series)
+    {
+        List<Match> matches = new ArrayList<>(matchRepository.findBySeriesOrderByIdAsc(series));
+
+        int playerOneWins = 0;
+        int playerTwoWins = 0;
+        int played = 0;
+        for(Match m : matches)
+        {
+            if(!Boolean.TRUE.equals(m.getIsFinished())) continue;
+            played++;
+            Player winner = m.getHtScore() > m.getAtScore() ? m.getHtPlayer() : m.getAtPlayer();
+            if(winner.getId().equals(series.getPlayerOne().getId()))
+            {
+                playerOneWins++;
+            }
+            else if(winner.getId().equals(series.getPlayerTwo().getId()))
+            {
+                playerTwoWins++;
+            }
+        }
+
+        if(playerOneWins > WINS_TO_COMPLETE || playerTwoWins > WINS_TO_COMPLETE)
+        {
+            throw new InvalidMatchDataException("This result would give a player more than " + WINS_TO_COMPLETE + " wins in the series.");
+        }
+
+        boolean completed = playerOneWins == WINS_TO_COMPLETE || playerTwoWins == WINS_TO_COMPLETE;
+        series.setPlayerOneWins(playerOneWins);
+        series.setPlayerTwoWins(playerTwoWins);
+        series.setCompleted(completed);
+        series.setWinner(!completed ? null : playerOneWins == WINS_TO_COMPLETE ? series.getPlayerOne() : series.getPlayerTwo());
+
+        // Matches that will certainly be played: those already played + wins the leader still needs
+        int requiredMatches = Math.max(INITIAL_MATCHES,
+            Math.min(MAX_MATCHES, played + WINS_TO_COMPLETE - Math.max(playerOneWins, playerTwoWins)));
+
+        // Remove scheduled matches that are no longer needed (e.g. after an edit), latest first
+        for(int i = matches.size() - 1; i >= 0 && matches.size() > requiredMatches; i--)
+        {
+            Match m = matches.get(i);
+            if(!Boolean.TRUE.equals(m.getIsFinished()))
+            {
+                series.getMatches().removeIf(sm -> sm.getId().equals(m.getId()));
+                matchRepository.delete(m);
+                matches.remove(i);
+            }
+        }
+
+        while(matches.size() < requiredMatches)
+        {
+            matches.add(createNextSeriesMatch(series, matches.size() + 1));
+        }
+
+        seriesRepository.save(series);
+    }
+
+    private void updatePlayoffProgress(Series series)
+    {
+        Playoff playoff = playoffRepository.findByIdWithSeries(series.getPlayoff().getId())
+            .orElseThrow(() -> new ResourceNotFoundException("Playoff not found"));
+        List<Series> allSeries = playoff.getSeries();
+
+        // Semifinal stage
+        if(allSeries.size() == 2)
+        {
+            if(allSeries.get(0).isCompleted() && allSeries.get(1).isCompleted())
             {
                 playoff.setSemiFinalsCompleted(true);
                 playoffService.updatePlayoffAfterSemis(playoff.getId());
             }
-
-            // If already includes final + 3rd place, check if all 4 are done
-            if(allSeries.size() == 4 && allSeries.get(2).isCompleted() && allSeries.get(3).isCompleted())
-            {
-                playoff.setFinalsCompleted(true);
-                playoffService.finalizePlayoff(playoff.getId());
-            }
+            return;
         }
+
+        if(allSeries.size() != 4) return;
+
+        boolean isSemifinal = allSeries.get(0).getId().equals(series.getId()) || allSeries.get(1).getId().equals(series.getId());
+        if(isSemifinal)
+        {
+            if(!semifinalWinnersMatchFinal(allSeries))
+            {
+                throw new InvalidMatchDataException("The final and 3rd-place series were already created from the semifinal results, so the semifinal winner cannot change anymore.");
+            }
+            return;
+        }
+
+        // Final / 3rd-place stage
+        if(allSeries.get(2).isCompleted() && allSeries.get(3).isCompleted())
+        {
+            playoff.setFinalsCompleted(true);
+            playoffService.finalizePlayoff(playoff.getId());
+        }
+        else
+        {
+            playoff.setFinalsCompleted(false);
+            playoff.setWinner(null);
+            playoff.setSecondPlace(null);
+            playoff.setThirdPlace(null);
+            playoffRepository.save(playoff);
+        }
+    }
+
+    private boolean semifinalWinnersMatchFinal(List<Series> allSeries)
+    {
+        Series semi1 = allSeries.get(0);
+        Series semi2 = allSeries.get(1);
+        if(!semi1.isCompleted() || !semi2.isCompleted()) return false;
+
+        Set<Long> semiWinners = Set.of(semi1.getWinner().getId(), semi2.getWinner().getId());
+        return allSeries.subList(2, 4).stream()
+            .anyMatch(s -> Set.of(s.getPlayerOne().getId(), s.getPlayerTwo().getId()).equals(semiWinners));
     }
 
     @Override
     public Match createNextSeriesMatch(Series series, int matchNumber)
     {
-        Player homePlayer;
-        Player awayPlayer;
-        Team homeTeam;
-        Team awayTeam;
-
+        boolean playerOneHome;
         switch(matchNumber)
         {
-            case 5:
-            case 7:
-                homePlayer = series.getPlayerOne();
-                awayPlayer = series.getPlayerTwo();
-                homeTeam = series.getTeamOne();
-                awayTeam = series.getTeamTwo();
-                break;
-            case 6:
-                homePlayer = series.getPlayerTwo();
-                awayPlayer = series.getPlayerOne();
-                homeTeam = series.getTeamTwo();
-                awayTeam = series.getTeamOne();
-                break;
-            default:
-                throw new IllegalArgumentException("Invalid match number for extended series");
+            case 1, 2, 5, 7 -> playerOneHome = true;
+            case 3, 4, 6 -> playerOneHome = false;
+            default -> throw new IllegalArgumentException("Invalid match number for series: " + matchNumber);
         }
 
-        return matchService.createSeriesMatch(homePlayer, awayPlayer, homeTeam, awayTeam, series);
+        if(playerOneHome)
+        {
+            return matchService.createSeriesMatch(series.getPlayerOne(), series.getPlayerTwo(), series.getTeamOne(), series.getTeamTwo(), series);
+        }
+        return matchService.createSeriesMatch(series.getPlayerTwo(), series.getPlayerOne(), series.getTeamTwo(), series.getTeamOne(), series);
     }
 
     public List<SeriesResponseDto> getAllSeries(int limit, int offset)

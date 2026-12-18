@@ -109,7 +109,7 @@ public class PlayoffServiceImpl implements PlayoffService
     public List<PlayoffResponseDto> getAllPlayoffs(int limit, int offset)
     {
         List<Playoff> playoffs = playoffRepository
-            .findAll(PageRequest.of(offset, limit, Sort.by("createdAt").descending()))
+            .findAll(PageRequest.of(offset / limit, limit, Sort.by("createdAt").descending()))
             .getContent();
 
         return playoffs.stream().map(playoff -> {

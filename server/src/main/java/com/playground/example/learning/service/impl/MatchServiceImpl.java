@@ -16,6 +16,7 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
@@ -38,15 +39,19 @@ public class MatchServiceImpl implements MatchesService
     private ApplicationEventPublisher eventPublisher;
 
     @Override
+    @Transactional
     public MatchResponseDto createStandaloneMatch(MatchRequestDto requestDto)
     {
         if (requestDto.getHtPlayerNickName().equals(requestDto.getAtPlayerNickName())) {
             throw new IllegalArgumentException("Player One and Two cannot be the same.");
         }
 
-        if (requestDto.getHtScore().equals(requestDto.getAtScore())) {
-            throw new IllegalArgumentException("Match cannot end in a draw.");
+        if (requestDto.getSeriesId() != null) {
+            throw new InvalidMatchDataException("Series matches are created automatically and cannot be added manually.");
         }
+
+        boolean overTime = Boolean.TRUE.equals(requestDto.getOverTime());
+        validateResult(requestDto.getHtScore(), requestDto.getAtScore(), overTime);
 
         Player homePlayer = playerRepository.findByNickName(requestDto.getHtPlayerNickName())
             .orElseThrow(() -> new ResourceNotFoundException("Home player not found"));
@@ -60,103 +65,26 @@ public class MatchServiceImpl implements MatchesService
         Team awayTeam = teamRepository.findByName(requestDto.getAwayTeam())
             .orElseThrow(() -> new ResourceNotFoundException("Away team not found"));
 
-        PlayerStats homePlayerStats = playerStatsRepository.findByPlayerId(homePlayer.getId())
-            .orElseGet(() -> {
-                PlayerStats newStats = new PlayerStats();
-                newStats.setPlayer(homePlayer);
-                return playerStatsRepository.save(newStats);
-            });
+        PlayerStats homePlayerStats = getOrCreateStats(homePlayer);
+        PlayerStats awayPlayerStats = getOrCreateStats(awayPlayer);
 
-        PlayerStats awayPlayerStats = playerStatsRepository.findByPlayerId(awayPlayer.getId())
-            .orElseGet(() -> {
-                PlayerStats newStats = new PlayerStats();
-                newStats.setPlayer(awayPlayer);
-                return playerStatsRepository.save(newStats);
-            });
-
-        homePlayerStats.setMatchesPlayed(homePlayerStats.getMatchesPlayed() + 1);
-        awayPlayerStats.setMatchesPlayed(awayPlayerStats.getMatchesPlayed() + 1);
-        homePlayerStats.setScoredGoals(homePlayerStats.getScoredGoals() + requestDto.getHtScore());
-        homePlayerStats.setConcededGoals(homePlayerStats.getConcededGoals() + requestDto.getAtScore());
-        awayPlayerStats.setScoredGoals(awayPlayerStats.getScoredGoals() + requestDto.getAtScore());
-        awayPlayerStats.setConcededGoals(awayPlayerStats.getConcededGoals() + requestDto.getHtScore());
-
-        updateTeamUsage(homePlayer, homeTeam);
-        updateTeamUsage(awayPlayer, awayTeam);
-
-        // Use mapper to set basic fields (except Player objects)
         Match match = MatchMapper.toMatchEntity(requestDto);
-
-        // Now set the Player entities explicitly
         match.setHtPlayer(homePlayer);
         match.setAtPlayer(awayPlayer);
         match.setHomeTeam(homeTeam);
         match.setAwayTeam(awayTeam);
+        match.setSeries(null);
+        setResult(match, requestDto.getHtScore(), requestDto.getAtScore(), overTime);
+        match.setIsFinished(true);
 
-        // Optional: Set series
-        if(requestDto.getSeriesId() != null)
-        {
-            Series series = seriesRepository.findById(requestDto.getSeriesId())
-                .orElseThrow(() -> new ResourceNotFoundException("Series not found"));
-            match.setSeries(series);
-        }
-        else
-        {
-            match.setSeries(null); // standalone match
-        }
+        applyMatchToStats(match, homePlayerStats, awayPlayerStats, 1);
+        changeTeamUsage(homePlayer, homeTeam, 1);
+        changeTeamUsage(awayPlayer, awayTeam, 1);
 
-        // Calculate points
-        int homePoints = 0;
-        int awayPoints = 0;
-        if(requestDto.getOverTime())
-        {
-            int diff = Math.abs(requestDto.getHtScore() - requestDto.getAtScore());
-            if(diff != 1)
-            {
-                throw new InvalidMatchDataException("Overtime is only allowed with a 1-goal difference.");
-            }
-            else if(requestDto.getHtScore() > requestDto.getAtScore())
-            {
-                homePoints = 2;
-                homePlayerStats.setExtraTimeWins(homePlayerStats.getExtraTimeWins() + 1);
-                awayPoints = 1;
-                awayPlayerStats.setExtraTimeLosses(awayPlayerStats.getExtraTimeLosses() + 1);
-            }
-            else
-            {
-                homePoints = 1;
-                homePlayerStats.setExtraTimeLosses(homePlayerStats.getExtraTimeLosses() + 1);
-                awayPoints = 2;
-                awayPlayerStats.setExtraTimeWins(awayPlayerStats.getExtraTimeWins() + 1);
-            }
-        }
-        else if(requestDto.getHtScore() > requestDto.getAtScore())
-        {
-            homePoints = 3;
-            homePlayerStats.setWins(homePlayerStats.getWins() + 1);
-            awayPlayerStats.setLosses(awayPlayerStats.getLosses() + 1);
-        }
-        else
-        {
-            awayPoints = 3;
-            awayPlayerStats.setWins(awayPlayerStats.getWins() + 1);
-            homePlayerStats.setLosses(homePlayerStats.getLosses() + 1);
-        }
-
-        match.setHtPoints(homePoints);
-        match.setAtPoints(awayPoints);
-
-        homePlayerStats.setPoints(homePlayerStats.getPoints() + homePoints);
-        awayPlayerStats.setPoints(awayPlayerStats.getPoints() + awayPoints);
-
-        match.setIsFinished(true); // Assuming match is finished upon creation
-
-        // Save
         Match savedMatch = matchRepository.save(match);
         playerStatsRepository.save(homePlayerStats);
         playerStatsRepository.save(awayPlayerStats);
 
-        // Return DTO
         return MatchMapper.toResponseDto(savedMatch);
     }
 
@@ -174,132 +102,110 @@ public class MatchServiceImpl implements MatchesService
     }
 
     @Override
+    @Transactional
     public MatchResponseDto finishMatch(Long matchId, int htScore, int atScore, boolean overTime)
     {
-        if (htScore == atScore) {
-            throw new IllegalArgumentException("Match cannot end in a draw.");
-        }
+        validateResult(htScore, atScore, overTime);
 
         Match match = matchRepository.findById(matchId)
             .orElseThrow(() -> new ResourceNotFoundException("Match not found"));
 
-        PlayerStats homePlayerStats = playerStatsRepository.findByPlayerNickName(match.getHtPlayer().getNickName())
-            .orElseGet(() -> {
-                PlayerStats newStats = new PlayerStats();
-                newStats.setPlayer(match.getHtPlayer());
-                return playerStatsRepository.save(newStats);
-            });
+        PlayerStats homePlayerStats = getOrCreateStats(match.getHtPlayer());
+        PlayerStats awayPlayerStats = getOrCreateStats(match.getAtPlayer());
 
-        PlayerStats awayPlayerStats = playerStatsRepository.findByPlayerNickName(match.getAtPlayer().getNickName())
-            .orElseGet(() -> {
-                PlayerStats newStats = new PlayerStats();
-                newStats.setPlayer(match.getAtPlayer());
-                return playerStatsRepository.save(newStats);
-            });
-
-        if(match.getIsFinished())
-        {
-            revertMatchStats(match);
+        boolean wasFinished = Boolean.TRUE.equals(match.getIsFinished());
+        if (wasFinished) {
+            // Editing an already finished match: remove its previous result first
+            applyMatchToStats(match, homePlayerStats, awayPlayerStats, -1);
         }
 
-        homePlayerStats.setMatchesPlayed(homePlayerStats.getMatchesPlayed() + 1);
-        awayPlayerStats.setMatchesPlayed(awayPlayerStats.getMatchesPlayed() + 1);
-        homePlayerStats.setScoredGoals(homePlayerStats.getScoredGoals() + htScore);
-        homePlayerStats.setConcededGoals(homePlayerStats.getConcededGoals() + atScore);
-        awayPlayerStats.setScoredGoals(awayPlayerStats.getScoredGoals() + atScore);
-        awayPlayerStats.setConcededGoals(awayPlayerStats.getConcededGoals() + htScore);
-
-        match.setHtScore(htScore);
-        match.setAtScore(atScore);
-        match.setOverTime(overTime);
-
-        // Calculate points
-        int homePoints = 0;
-        int awayPoints = 0;
-        if(overTime)
-        {
-            int diff = Math.abs(htScore - atScore);
-            if(diff != 1) throw new InvalidMatchDataException("OT must be decided by 1 goal.");
-            if(htScore > atScore)
-            {
-                homePoints = 2;
-                homePlayerStats.setExtraTimeWins(homePlayerStats.getExtraTimeWins() + 1);
-                awayPoints = 1;
-                awayPlayerStats.setExtraTimeLosses(awayPlayerStats.getExtraTimeLosses() + 1);
-            }
-            else
-            {
-                homePoints = 1;
-                homePlayerStats.setExtraTimeLosses(homePlayerStats.getExtraTimeLosses() + 1);
-                awayPoints = 2;
-                awayPlayerStats.setExtraTimeWins(awayPlayerStats.getExtraTimeWins() + 1);
-            }
-        }
-        else if(htScore > atScore)
-        {
-            homePoints = 3;
-            homePlayerStats.setWins(homePlayerStats.getWins() + 1);
-            awayPlayerStats.setLosses(awayPlayerStats.getLosses() + 1);
-        }
-        else
-        {
-            awayPoints = 3;
-            awayPlayerStats.setWins(awayPlayerStats.getWins() + 1);
-            homePlayerStats.setLosses(homePlayerStats.getLosses() + 1);
-        }
-
-        match.setHtPoints(homePoints);
-        match.setAtPoints(awayPoints);
-        homePlayerStats.setPoints(homePlayerStats.getPoints() + homePoints);
-        awayPlayerStats.setPoints(awayPlayerStats.getPoints() + awayPoints);
+        setResult(match, htScore, atScore, overTime);
         match.setIsFinished(true);
+        applyMatchToStats(match, homePlayerStats, awayPlayerStats, 1);
 
-        updateTeamUsage(match.getHtPlayer(), match.getHomeTeam());
-        updateTeamUsage(match.getAtPlayer(), match.getAwayTeam());
+        if (!wasFinished) {
+            changeTeamUsage(match.getHtPlayer(), match.getHomeTeam(), 1);
+            changeTeamUsage(match.getAtPlayer(), match.getAwayTeam(), 1);
+        }
 
         matchRepository.save(match);
         playerStatsRepository.save(homePlayerStats);
         playerStatsRepository.save(awayPlayerStats);
 
+        // Handled synchronously within this transaction, so a failure there rolls back the whole edit
         eventPublisher.publishEvent(new MatchFinishedEvent(this, match));
 
         return MatchMapper.toResponseDto(match);
     }
 
-    private void revertMatchStats(Match match) {
-        PlayerStats homeStats = playerStatsRepository.findByPlayerNickName(match.getHtPlayer().getNickName()).orElseThrow();
-        PlayerStats awayStats = playerStatsRepository.findByPlayerNickName(match.getAtPlayer().getNickName()).orElseThrow();
-
-        homeStats.setMatchesPlayed(homeStats.getMatchesPlayed() - 1);
-        awayStats.setMatchesPlayed(awayStats.getMatchesPlayed() - 1);
-        homeStats.setScoredGoals(homeStats.getScoredGoals() - match.getHtScore());
-        homeStats.setConcededGoals(homeStats.getConcededGoals() - match.getAtScore());
-        awayStats.setScoredGoals(awayStats.getScoredGoals() - match.getAtScore());
-        awayStats.setConcededGoals(awayStats.getConcededGoals() - match.getHtScore());
-
-        homeStats.setPoints(homeStats.getPoints() - match.getHtPoints());
-        awayStats.setPoints(awayStats.getPoints() - match.getAtPoints());
-
-        if (match.getOverTime()) {
-            if (match.getHtPoints() > match.getAtPoints()) {
-                homeStats.setExtraTimeWins(homeStats.getExtraTimeWins() - 1);
-                awayStats.setExtraTimeLosses(awayStats.getExtraTimeLosses() - 1);
-            } else {
-                awayStats.setExtraTimeWins(awayStats.getExtraTimeWins() - 1);
-                homeStats.setExtraTimeLosses(homeStats.getExtraTimeLosses() - 1);
-            }
-        } else {
-            if (match.getHtPoints() > match.getAtPoints()) {
-                homeStats.setWins(homeStats.getWins() - 1);
-                awayStats.setLosses(awayStats.getLosses() - 1);
-            } else {
-                awayStats.setWins(awayStats.getWins() - 1);
-                homeStats.setLosses(homeStats.getLosses() - 1);
-            }
+    private void validateResult(Integer htScore, Integer atScore, boolean overTime)
+    {
+        if (htScore == null || atScore == null || htScore < 0 || atScore < 0) {
+            throw new InvalidMatchDataException("Both scores must be provided and cannot be negative.");
         }
+        if (htScore.equals(atScore)) {
+            throw new InvalidMatchDataException("Match cannot end in a draw.");
+        }
+        if (overTime && Math.abs(htScore - atScore) != 1) {
+            throw new InvalidMatchDataException("Overtime is only allowed with a 1-goal difference.");
+        }
+    }
 
-        playerStatsRepository.save(homeStats);
-        playerStatsRepository.save(awayStats);
+    private void setResult(Match match, int htScore, int atScore, boolean overTime)
+    {
+        boolean homeWon = htScore > atScore;
+        int winnerPoints = overTime ? 2 : 3;
+        int loserPoints = overTime ? 1 : 0;
+
+        match.setHtScore(htScore);
+        match.setAtScore(atScore);
+        match.setOverTime(overTime);
+        match.setHtPoints(homeWon ? winnerPoints : loserPoints);
+        match.setAtPoints(homeWon ? loserPoints : winnerPoints);
+    }
+
+    /**
+     * Adds (sign = 1) or removes (sign = -1) the result of a finished match to/from the players' stats.
+     */
+    private void applyMatchToStats(Match match, PlayerStats homeStats, PlayerStats awayStats, int sign)
+    {
+        int htScore = match.getHtScore();
+        int atScore = match.getAtScore();
+
+        homeStats.setMatchesPlayed(homeStats.getMatchesPlayed() + sign);
+        awayStats.setMatchesPlayed(awayStats.getMatchesPlayed() + sign);
+        homeStats.setScoredGoals(homeStats.getScoredGoals() + sign * htScore);
+        homeStats.setConcededGoals(homeStats.getConcededGoals() + sign * atScore);
+        awayStats.setScoredGoals(awayStats.getScoredGoals() + sign * atScore);
+        awayStats.setConcededGoals(awayStats.getConcededGoals() + sign * htScore);
+        homeStats.setPoints(homeStats.getPoints() + sign * valueOrZero(match.getHtPoints()));
+        awayStats.setPoints(awayStats.getPoints() + sign * valueOrZero(match.getAtPoints()));
+
+        PlayerStats winner = htScore > atScore ? homeStats : awayStats;
+        PlayerStats loser = htScore > atScore ? awayStats : homeStats;
+
+        if (Boolean.TRUE.equals(match.getOverTime())) {
+            winner.setExtraTimeWins(winner.getExtraTimeWins() + sign);
+            loser.setExtraTimeLosses(loser.getExtraTimeLosses() + sign);
+        } else {
+            winner.setWins(winner.getWins() + sign);
+            loser.setLosses(loser.getLosses() + sign);
+        }
+    }
+
+    private static int valueOrZero(Integer value)
+    {
+        return value == null ? 0 : value;
+    }
+
+    private PlayerStats getOrCreateStats(Player player)
+    {
+        return playerStatsRepository.findByPlayerId(player.getId())
+            .orElseGet(() -> {
+                PlayerStats newStats = new PlayerStats();
+                newStats.setPlayer(player);
+                return playerStatsRepository.save(newStats);
+            });
     }
 
     public List<MatchResponseDto> getAllMatches(int limit, int offset) {
@@ -311,19 +217,29 @@ public class MatchServiceImpl implements MatchesService
             .collect(Collectors.toList());
     }
 
-    private void updateTeamUsage(Player player, Team team)
+    private void changeTeamUsage(Player player, Team team, int delta)
     {
         Optional<PlayerTeamCounter> existingPairPlayerAndTeam = playerTeamCounterRepository.findByPlayerAndTeam(player, team);
 
         if(existingPairPlayerAndTeam.isPresent())
         {
             PlayerTeamCounter counter = existingPairPlayerAndTeam.get();
-            counter.setMatchCount(counter.getMatchCount() + 1);
-            playerTeamCounterRepository.save(counter);
+            int newCount = counter.getMatchCount() + delta;
+            if(newCount <= 0)
+            {
+                playerTeamCounterRepository.delete(counter);
+            }
+            else
+            {
+                counter.setMatchCount(newCount);
+                playerTeamCounterRepository.save(counter);
+            }
         }
-        else
+        else if(delta > 0)
         {
-            playerTeamCounterRepository.save(new PlayerTeamCounter(player, team));
+            PlayerTeamCounter counter = new PlayerTeamCounter(player, team);
+            counter.setMatchCount(delta);
+            playerTeamCounterRepository.save(counter);
         }
     }
 
@@ -337,57 +253,31 @@ public class MatchServiceImpl implements MatchesService
     }
 
     @Override
+    @Transactional
     public void deleteMatchById(Long matchId)
     {
         Match match = matchRepository.findById(matchId)
             .orElseThrow(() -> new ResourceNotFoundException("Match not found"));
 
-        if (!match.getIsFinished()) {
-            matchRepository.delete(match);
-            MatchMapper.toResponseDto(match);
-            return; // or null
+        if (match.getSeries() != null) {
+            throw new InvalidMatchDataException("Series matches cannot be deleted.");
         }
 
-        // Revert stats for home player
-        PlayerStats homeStats = playerStatsRepository.findByPlayerId(match.getHtPlayer().getId())
-            .orElseThrow(() -> new IllegalStateException("Home stats not found"));
+        if (Boolean.TRUE.equals(match.getIsFinished())) {
+            PlayerStats homeStats = playerStatsRepository.findByPlayerId(match.getHtPlayer().getId())
+                .orElseThrow(() -> new IllegalStateException("Home stats not found"));
 
-        PlayerStats awayStats = playerStatsRepository.findByPlayerId(match.getAtPlayer().getId())
-            .orElseThrow(() -> new IllegalStateException("Away stats not found"));
+            PlayerStats awayStats = playerStatsRepository.findByPlayerId(match.getAtPlayer().getId())
+                .orElseThrow(() -> new IllegalStateException("Away stats not found"));
 
-        homeStats.setMatchesPlayed(homeStats.getMatchesPlayed() - 1);
-        awayStats.setMatchesPlayed(awayStats.getMatchesPlayed() - 1);
+            applyMatchToStats(match, homeStats, awayStats, -1);
+            changeTeamUsage(match.getHtPlayer(), match.getHomeTeam(), -1);
+            changeTeamUsage(match.getAtPlayer(), match.getAwayTeam(), -1);
 
-        homeStats.setScoredGoals(homeStats.getScoredGoals() - match.getHtScore());
-        homeStats.setConcededGoals(homeStats.getConcededGoals() - match.getAtScore());
-        awayStats.setScoredGoals(awayStats.getScoredGoals() - match.getAtScore());
-        awayStats.setConcededGoals(awayStats.getConcededGoals() - match.getHtScore());
-
-        // Undo win/loss/OT
-        if (match.getOverTime()) {
-            if (match.getHtScore() > match.getAtScore()) {
-                homeStats.setExtraTimeWins(homeStats.getExtraTimeWins() - 1);
-                awayStats.setExtraTimeLosses(awayStats.getExtraTimeLosses() - 1);
-            } else {
-                awayStats.setExtraTimeWins(awayStats.getExtraTimeWins() - 1);
-                homeStats.setExtraTimeLosses(homeStats.getExtraTimeLosses() - 1);
-            }
-        } else if (match.getHtScore() > match.getAtScore()) {
-            homeStats.setWins(homeStats.getWins() - 1);
-            awayStats.setLosses(awayStats.getLosses() - 1);
-        } else {
-            awayStats.setWins(awayStats.getWins() - 1);
-            homeStats.setLosses(homeStats.getLosses() - 1);
+            playerStatsRepository.save(homeStats);
+            playerStatsRepository.save(awayStats);
         }
-
-        homeStats.setPoints(homeStats.getPoints() - match.getHtPoints());
-        awayStats.setPoints(awayStats.getPoints() - match.getAtPoints());
-
-        playerStatsRepository.save(homeStats);
-        playerStatsRepository.save(awayStats);
 
         matchRepository.delete(match);
-
-        MatchMapper.toResponseDto(match);
     }
 }
