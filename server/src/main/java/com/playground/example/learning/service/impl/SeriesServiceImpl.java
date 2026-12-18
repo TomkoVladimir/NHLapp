@@ -12,6 +12,7 @@ import lombok.AllArgsConstructor;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
+import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -262,11 +263,26 @@ public class SeriesServiceImpl implements SeriesService
         return matchService.createSeriesMatch(series.getPlayerTwo(), series.getPlayerOne(), series.getTeamTwo(), series.getTeamOne(), series);
     }
 
-    public List<SeriesResponseDto> getAllSeries(int limit, int offset)
+    @Override
+    public List<SeriesResponseDto> getAllSeries(int limit, int offset, String player, String opponent, Boolean completed)
     {
         Pageable pageable = PageRequest.of(offset / limit, limit, Sort.by(Sort.Direction.DESC, "createdAt"));
 
-        return seriesRepository.findAll(pageable)
+        Specification<Series> filter = Specification.where(null);
+        if(player != null && !player.isBlank())
+        {
+            filter = filter.and(SeriesRepository.involvesPlayer(player));
+        }
+        if(opponent != null && !opponent.isBlank())
+        {
+            filter = filter.and(SeriesRepository.involvesPlayer(opponent));
+        }
+        if(completed != null)
+        {
+            filter = filter.and(SeriesRepository.hasCompleted(completed));
+        }
+
+        return seriesRepository.findAll(filter, pageable)
             .stream()
             .map(SeriesMapper::toResponseDto)
             .collect(Collectors.toList());

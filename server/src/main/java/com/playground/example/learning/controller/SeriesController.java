@@ -41,9 +41,12 @@ public class SeriesController
 
     @GetMapping
     public ResponseEntity<List<SeriesResponseDto>> getAllSeries(@RequestParam(name= "limit", defaultValue = "6") int limit,
-                                                                @RequestParam(name= "offset", defaultValue = "0") int offset)
+                                                                @RequestParam(name= "offset", defaultValue = "0") int offset,
+                                                                @RequestParam(name= "player", required = false) String player,
+                                                                @RequestParam(name= "opponent", required = false) String opponent,
+                                                                @RequestParam(name= "completed", required = false) Boolean completed)
     {
-        List<SeriesResponseDto> seriesList = seriesService.getAllSeries(limit, offset);
+        List<SeriesResponseDto> seriesList = seriesService.getAllSeries(limit, offset, player, opponent, completed);
         return ResponseEntity.ok(seriesList);
     }
 

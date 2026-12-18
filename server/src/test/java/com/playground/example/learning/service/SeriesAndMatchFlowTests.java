@@ -313,6 +313,48 @@ class SeriesAndMatchFlowTests
         assertEquals(Math.min(2, total - 2), returned);
     }
 
+    @Test
+    void seriesCanBeFilteredByPlayerAndOpponent()
+    {
+        Player a = player("fa"), b = player("fb"), c = player("fc");
+        Long ab = newSeries(a, b);
+        Long ca = newSeries(c, a);
+        Long bc = newSeries(b, c);
+
+        List<Long> withA = transactionTemplate.execute(tx -> seriesService.getAllSeries(10, 0, a.getNickName(), null, null)
+            .stream().map(s -> s.getSeriesId()).toList());
+        assertEquals(List.of(ca, ab), withA); // newest first
+
+        List<Long> aVsC = transactionTemplate.execute(tx -> seriesService.getAllSeries(10, 0, a.getNickName(), c.getNickName(), null)
+            .stream().map(s -> s.getSeriesId()).toList());
+        assertEquals(List.of(ca), aVsC);
+
+        List<Long> bOnlyViaOpponent = transactionTemplate.execute(tx -> seriesService.getAllSeries(10, 0, null, b.getNickName(), null)
+            .stream().map(s -> s.getSeriesId()).toList());
+        assertEquals(List.of(bc, ab), bOnlyViaOpponent);
+
+        List<Long> secondPage = transactionTemplate.execute(tx -> seriesService.getAllSeries(1, 1, a.getNickName(), null, null)
+            .stream().map(s -> s.getSeriesId()).toList());
+        assertEquals(List.of(ab), secondPage);
+    }
+
+    @Test
+    void seriesCanBeFilteredByCompletion()
+    {
+        Player a = player("ca"), b = player("cb");
+        Long finished = newSeries(a, b);
+        for (int i = 0; i < 4; i++) winNext(finished, a);
+        Long running = newSeries(b, a);
+
+        List<Long> done = transactionTemplate.execute(tx -> seriesService.getAllSeries(10, 0, a.getNickName(), null, true)
+            .stream().map(s -> s.getSeriesId()).toList());
+        assertEquals(List.of(finished), done);
+
+        List<Long> inProgress = transactionTemplate.execute(tx -> seriesService.getAllSeries(10, 0, a.getNickName(), null, false)
+            .stream().map(s -> s.getSeriesId()).toList());
+        assertEquals(List.of(running), inProgress);
+    }
+
     private List<Long> playoffSeriesIds(Long playoffId)
     {
         return transactionTemplate.execute(tx -> playoffRepository.findByIdWithSeries(playoffId).orElseThrow()

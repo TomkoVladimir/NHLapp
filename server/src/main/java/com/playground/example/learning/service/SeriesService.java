@@ -15,5 +15,5 @@ public interface SeriesService
 
     Match createNextSeriesMatch(Series series, int matchNumber);
 
-    List<SeriesResponseDto> getAllSeries(int limit, int offset);
+    List<SeriesResponseDto> getAllSeries(int limit, int offset, String player, String opponent, Boolean completed);
 }

@@ -40,6 +40,31 @@
     max-width: 300px;
 }
 
+.recentSeries {
+    position: absolute;
+    top: 30px;
+    left: 100px;
+    color: white;
+    width: 360px;
+}
+
+.recentSeries-card {
+    cursor: pointer;
+    transition: transform 0.15s ease;
+}
+
+.recentSeries-card:hover {
+    transform: scale(1.03);
+}
+
+.recentSeries-player {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
 .logo {
     position: absolute;
     top: 0;
@@ -359,7 +384,7 @@
     }
 
     .homepage-bg {
-        height: 1000px; /* Allow height to adjust based on content */
+        height: 1250px; /* Allow height to adjust based on content */
     }
 
     .logo {
@@ -370,6 +395,14 @@
         right: auto;
         transform: translateX(-50%);
         margin-right: 0 !important;
+    }
+
+    .recentSeries {
+        top: 285px;
+        left: 50%;
+        transform: translateX(-50%);
+        width: 90%;
+        max-width: 400px;
     }
 
     .topPlayers {
