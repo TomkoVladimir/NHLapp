@@ -866,13 +866,18 @@
 .home-series { grid-area: series; align-self: start; }
 .home-generator { grid-area: generator; align-self: start; }
 .home-players { grid-area: players; align-self: start; }
-.home-logo { grid-area: logo; justify-self: center; }
+.home-logo { grid-area: logo; justify-self: center; text-align: center; }
 .home-contact { grid-area: contact; justify-self: center; align-self: end; }
 
 .home-logo img {
     width: min(220px, 20vw);
     height: auto;
     filter: drop-shadow(0 20px 50px rgba(94, 203, 255, 0.25));
+}
+
+.home-tagline {
+    margin-top: 0.75rem;
+    font-weight: 500;
 }
 
 .home-card {

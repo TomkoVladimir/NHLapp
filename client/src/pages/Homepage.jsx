@@ -45,6 +45,7 @@ const Homepage = () => {
                     <div className="home-grid">
                         <div className="home-logo">
                             <img src={logo} alt="NHL"/>
+                            <p className="page-subtitle home-tagline">Series, play-offs and stats from our NHL games</p>
                         </div>
 
                         <section className="home-series glass home-card">
@@ -98,10 +99,13 @@ const Homepage = () => {
                         <MatchupGenerator className="home-generator"/>
 
                         <section className="home-players glass home-card">
-                            <div className="d-flex justify-content-between align-items-center mb-2">
+                            <div className="d-flex justify-content-between align-items-center">
                                 <h2 className="section-title m-0">Top players</h2>
-                                <span className="section-title m-0">Efficiency</span>
+                                <button className="btn btn-link btn-sm p-0 text-decoration-none" onClick={() => navigate('/stats')}>
+                                    View all <i className="bi bi-arrow-right"></i>
+                                </button>
                             </div>
+                            <p className="text-muted-glass small mt-1 mb-2">Ranked by efficiency</p>
                             {allStats === null ? (
                                 <div className="text-muted-glass small">
                                     <span className="spinner-border spinner-border-sm me-2"></span>Loading player stats…
