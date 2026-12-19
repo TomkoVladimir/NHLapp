@@ -3,6 +3,7 @@ import logo from '../assets/nhlLogo.png'
 import {Navbar} from "../components/Navbar.jsx";
 import Sidebar from "../components/Sidebar.jsx";
 import {useNavigate} from "react-router-dom";
+import MatchupGenerator from "../components/MatchupGenerator.jsx";
 
 const apiBaseUrl = import.meta.env.VITE_API_BASE_URL;
 
@@ -42,6 +43,10 @@ const Homepage = () => {
             <Navbar>
                 <div className="homepage-bg">
                     <div className="home-grid">
+                        <div className="home-logo">
+                            <img src={logo} alt="NHL"/>
+                        </div>
+
                         <section className="home-series glass home-card">
                             <div className="d-flex justify-content-between align-items-center">
                                 <h2 className="section-title m-0">Last series</h2>
@@ -90,6 +95,8 @@ const Homepage = () => {
                             </div>
                         </section>
 
+                        <MatchupGenerator className="home-generator"/>
+
                         <section className="home-players glass home-card">
                             <div className="d-flex justify-content-between align-items-center mb-2">
                                 <h2 className="section-title m-0">Top players</h2>
@@ -114,17 +121,12 @@ const Homepage = () => {
                             )}
                         </section>
 
-                        <div className="home-logo">
-                            <img src={logo} alt="NHL"/>
-                        </div>
-
-                        <section className="home-contact glass home-card">
-                            <p className="mb-0 fw-semibold">Questions or need help?</p>
-                            <p className="text-muted-glass small mb-0">Contact support</p>
+                        <footer className="home-contact">
+                            <span className="text-muted-glass small">Questions or need help?</span>
                             <a href="mailto:tomko.vladimir1@gmail.com" aria-label="Send email to support">
-                                <i className="bi bi-envelope-at"></i>
+                                <i className="bi bi-envelope-at me-1"></i>Contact support
                             </a>
-                        </section>
+                        </footer>
                     </div>
                 </div>
             </Navbar>
