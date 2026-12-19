@@ -113,16 +113,16 @@ const MatchupGenerator = ({className = "", onSeriesCreated}) => {
                                   disabled={isBusy || !hasPicks}
                                   onReroll={() => roll([1])}/>
                     </div>
-                    <div className="d-flex gap-2 mt-3">
+                    <div className="d-flex flex-column gap-2 mt-3">
                         <button type="button"
-                                className={`btn rounded-5 flex-fill ${hasPicks ? "btn-outline-light" : "btn-primary"}`}
+                                className={`btn rounded-5 w-100 ${hasPicks ? "btn-outline-light" : "btn-primary"}`}
                                 onClick={() => roll([0, 1])}
                                 disabled={isBusy}>
                             🎲 {hasPicks ? "Roll again" : "Generate teams"}
                         </button>
                         {hasPicks && (
                             <button type="button"
-                                    className="btn btn-primary rounded-5 flex-fill"
+                                    className="btn btn-primary rounded-5 w-100"
                                     onClick={() => setShowSeriesPopUp(true)}
                                     disabled={isBusy}
                                     title="Create a new series with these teams">
