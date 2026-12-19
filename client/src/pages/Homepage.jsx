@@ -102,8 +102,6 @@ const Homepage = () => {
 
                         <MatchupGenerator className="home-generator" onSeriesCreated={fetchRecentSeries}/>
 
-                        <LastChampion className="home-champion"/>
-
                         <section className="home-players glass home-card">
                             <div className="d-flex justify-content-between align-items-center">
                                 <h2 className="section-title m-0">Top players</h2>
@@ -130,6 +128,8 @@ const Homepage = () => {
                                 </ol>
                             )}
                         </section>
+
+                        <LastChampion className="home-champion"/>
 
                         <footer className="home-contact">
                             <span className="text-muted-glass small">Questions or need help?</span>

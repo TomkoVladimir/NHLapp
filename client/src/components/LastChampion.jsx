@@ -25,33 +25,27 @@ const LastChampion = ({className = ""}) => {
 
     return (
         <section className={`champion glass home-card ${className}`}>
-            <div className="d-flex justify-content-between align-items-center">
+            <i className="bi bi-trophy-fill champion-icon" aria-hidden="true"></i>
+            <div className="champion-text">
                 <h2 className="section-title m-0">Last champion</h2>
-                <i className="bi bi-trophy-fill champion-icon"></i>
-            </div>
-
-            {champion === undefined ? (
-                <div className="text-muted-glass small mt-2">
-                    <span className="spinner-border spinner-border-sm me-2"></span>Loading champion…
-                </div>
-            ) : champion === null ? (
-                <p className="text-muted-glass small mt-2 mb-0">No play-off finished yet.</p>
-            ) : (
-                <div className="champion-body">
-                    <span className="champion-medal" aria-hidden="true">🥇</span>
-                    <div className="champion-text">
-                        <div className="champion-name" title={champion.winner}>{champion.winner}</div>
-                        <div className="text-muted-glass small champion-meta">
-                            {champion.playoffTitle} · {new Intl.DateTimeFormat('en-GB').format(new Date(champion.createdAt))}
-                        </div>
+                {champion === undefined ? (
+                    <div className="text-muted-glass small">
+                        <span className="spinner-border spinner-border-sm me-1"></span>Loading…
                     </div>
-                </div>
-            )}
-
+                ) : champion === null ? (
+                    <div className="text-muted-glass small">No play-off finished yet.</div>
+                ) : (
+                    <div className="champion-line"
+                         title={`${champion.playoffTitle} · ${new Intl.DateTimeFormat('en-GB').format(new Date(champion.createdAt))}`}>
+                        <span className="champion-name">{champion.winner}</span>
+                        <span className="text-muted-glass small"> · {champion.playoffTitle}</span>
+                    </div>
+                )}
+            </div>
             <button type="button"
-                    className="btn btn-outline-light btn-sm rounded-5 w-100 mt-3"
+                    className="btn btn-link btn-sm p-0 text-decoration-none champion-link"
                     onClick={() => navigate('/playoff')}>
-                Go to Play-Off <i className="bi bi-arrow-right"></i>
+                Play-Off <i className="bi bi-arrow-right"></i>
             </button>
         </section>
     );
