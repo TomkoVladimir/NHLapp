@@ -5,7 +5,7 @@ import {Modal} from "./Modal.jsx";
 
 const apiBaseUrl = import.meta.env.VITE_API_BASE_URL;
 
-export const AddSeriesPopUp = ({onClose, setReload}) => {
+export const AddSeriesPopUp = ({onClose, setReload, onCreated, initialTeamOneName = '', initialTeamTwoName = ''}) => {
     const [players, setPlayers] = useState([]);
     const [teams, setTeams] = useState([]);
     const [showValidationPopUp, setShowValidationPopup] = useState(false);
@@ -14,8 +14,8 @@ export const AddSeriesPopUp = ({onClose, setReload}) => {
     const [newSeries, setNewSeries] = useState({
         playerOneNickName: '',
         playerTwoNickName: '',
-        teamOneName: '',
-        teamTwoName: '',
+        teamOneName: initialTeamOneName,
+        teamTwoName: initialTeamTwoName,
     });
 
     // Fetch players and teams for dropdowns
@@ -68,9 +68,11 @@ export const AddSeriesPopUp = ({onClose, setReload}) => {
         })
             .then(async res => {
                 if (res.ok) {
-                    setReload(prev => !prev);
+                    const createdSeries = await res.json().catch(() => null);
+                    setReload?.(prev => !prev);
                     setShowValidationPopup(false);
                     onClose(false);
+                    onCreated?.(createdSeries);
                 } else {
                     const errorData = await res.json();
                     setValidationError(errorData.error || "Failed to add series.");

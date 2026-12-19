@@ -1,4 +1,5 @@
 import React, {useEffect, useRef, useState} from 'react';
+import {AddSeriesPopUp} from "./AddSeriesPopUp.jsx";
 
 const apiBaseUrl = import.meta.env.VITE_API_BASE_URL;
 
@@ -30,8 +31,9 @@ const TeamSlot = ({label, team, spinning, landed, disabled, onReroll}) => (
     </div>
 );
 
-const MatchupGenerator = ({className = ""}) => {
+const MatchupGenerator = ({className = "", onSeriesCreated}) => {
     const [teams, setTeams] = useState(null);
+    const [showSeriesPopUp, setShowSeriesPopUp] = useState(false);
     const [picks, setPicks] = useState([null, null]);
     const [spinningSides, setSpinningSides] = useState([]);
     const [landedSides, setLandedSides] = useState([]);
@@ -111,13 +113,31 @@ const MatchupGenerator = ({className = ""}) => {
                                   disabled={isBusy || !hasPicks}
                                   onReroll={() => roll([1])}/>
                     </div>
-                    <button type="button"
-                            className="btn btn-primary rounded-5 w-100 mt-3"
-                            onClick={() => roll([0, 1])}
-                            disabled={isBusy}>
-                        🎲 {hasPicks ? "Roll again" : "Generate teams"}
-                    </button>
+                    <div className="d-flex gap-2 mt-3">
+                        <button type="button"
+                                className={`btn rounded-5 flex-fill ${hasPicks ? "btn-outline-light" : "btn-primary"}`}
+                                onClick={() => roll([0, 1])}
+                                disabled={isBusy}>
+                            🎲 {hasPicks ? "Roll again" : "Generate teams"}
+                        </button>
+                        {hasPicks && (
+                            <button type="button"
+                                    className="btn btn-primary rounded-5 flex-fill"
+                                    onClick={() => setShowSeriesPopUp(true)}
+                                    disabled={isBusy}
+                                    title="Create a new series with these teams">
+                                <i className="bi bi-plus-lg me-1"></i>Create series
+                            </button>
+                        )}
+                    </div>
                 </>
+            )}
+
+            {showSeriesPopUp && (
+                <AddSeriesPopUp onClose={setShowSeriesPopUp}
+                                onCreated={onSeriesCreated}
+                                initialTeamOneName={picks[0]?.name ?? ''}
+                                initialTeamTwoName={picks[1]?.name ?? ''}/>
             )}
         </section>
     );

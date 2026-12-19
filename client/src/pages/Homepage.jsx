@@ -12,6 +12,16 @@ const Homepage = () => {
     const [recentSeries, setRecentSeries] = useState(null)
     const navigate = useNavigate();
 
+    const fetchRecentSeries = () => {
+        fetch(`${apiBaseUrl}/api/series?limit=3&offset=0`)
+            .then(res => res.json())
+            .then(setRecentSeries)
+            .catch(error => {
+                console.error("Error fetching recent series:", error);
+                setRecentSeries([]);
+            });
+    };
+
     useEffect(() => {
         const fetchStats = async () => {
             try {
@@ -28,14 +38,7 @@ const Homepage = () => {
         };
 
         fetchStats();
-
-        fetch(`${apiBaseUrl}/api/series?limit=3&offset=0`)
-            .then(res => res.json())
-            .then(setRecentSeries)
-            .catch(error => {
-                console.error("Error fetching recent series:", error);
-                setRecentSeries([]);
-            });
+        fetchRecentSeries();
     }, []);
 
     return (
@@ -96,7 +99,7 @@ const Homepage = () => {
                             </div>
                         </section>
 
-                        <MatchupGenerator className="home-generator"/>
+                        <MatchupGenerator className="home-generator" onSeriesCreated={fetchRecentSeries}/>
 
                         <section className="home-players glass home-card">
                             <div className="d-flex justify-content-between align-items-center">
