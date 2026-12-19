@@ -4,6 +4,7 @@ import {Navbar} from "../components/Navbar.jsx";
 import Sidebar from "../components/Sidebar.jsx";
 import {useNavigate} from "react-router-dom";
 import MatchupGenerator from "../components/MatchupGenerator.jsx";
+import LastChampion from "../components/LastChampion.jsx";
 
 const apiBaseUrl = import.meta.env.VITE_API_BASE_URL;
 
@@ -100,6 +101,8 @@ const Homepage = () => {
                         </section>
 
                         <MatchupGenerator className="home-generator" onSeriesCreated={fetchRecentSeries}/>
+
+                        <LastChampion className="home-champion"/>
 
                         <section className="home-players glass home-card">
                             <div className="d-flex justify-content-between align-items-center">
