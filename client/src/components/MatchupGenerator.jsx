@@ -10,8 +10,8 @@ const pickRandomTeam = (teams, excludeId) => {
     return pool[Math.floor(Math.random() * pool.length)];
 };
 
-const TeamSlot = ({label, team, spinning, disabled, onReroll}) => (
-    <div className={`matchup-slot${spinning ? " is-spinning" : ""}`} aria-live="polite">
+const TeamSlot = ({label, team, spinning, landed, disabled, onReroll}) => (
+    <div className={`matchup-slot${spinning ? " is-spinning" : ""}${landed ? " is-landed" : ""}`} aria-live="polite">
         <span className="matchup-label">{label}</span>
         {team ? (
             <img className="matchup-logo" src={team.logo} alt=""/>
@@ -34,6 +34,7 @@ const MatchupGenerator = ({className = ""}) => {
     const [teams, setTeams] = useState(null);
     const [picks, setPicks] = useState([null, null]);
     const [spinningSides, setSpinningSides] = useState([]);
+    const [landedSides, setLandedSides] = useState([]);
     const intervalRef = useRef(null);
 
     useEffect(() => {
@@ -55,6 +56,7 @@ const MatchupGenerator = ({className = ""}) => {
         if (!teams?.length || spinningSides.length) return;
 
         setSpinningSides(sides);
+        setLandedSides(prev => prev.filter(side => !sides.includes(side)));
         let ticks = 0;
         intervalRef.current = setInterval(() => {
             setPicks(prev => {
@@ -69,6 +71,7 @@ const MatchupGenerator = ({className = ""}) => {
             if (ticks >= SPIN_TICKS) {
                 clearInterval(intervalRef.current);
                 setSpinningSides([]);
+                setLandedSides(prev => [...prev, ...sides]);
             }
         }, SPIN_INTERVAL_MS);
     };
@@ -97,12 +100,14 @@ const MatchupGenerator = ({className = ""}) => {
                         <TeamSlot label="Player 1"
                                   team={picks[0]}
                                   spinning={spinningSides.includes(0)}
+                                  landed={landedSides.includes(0)}
                                   disabled={isBusy || !hasPicks}
                                   onReroll={() => roll([0])}/>
                         <span className="matchup-vs">VS</span>
                         <TeamSlot label="Player 2"
                                   team={picks[1]}
                                   spinning={spinningSides.includes(1)}
+                                  landed={landedSides.includes(1)}
                                   disabled={isBusy || !hasPicks}
                                   onReroll={() => roll([1])}/>
                     </div>
