@@ -1,6 +1,6 @@
 import {useState} from "react";
 import {NavLink} from "react-router-dom";
-import logo from "../assets/miniLogo.png";
+import logo from "../assets/navLogo.png";
 import {NAV_ITEMS} from "./navItems.js";
 
 export const Navbar = ({children}) => {

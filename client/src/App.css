@@ -626,8 +626,10 @@
 }
 
 .side-rail__logo img {
-    width: 46px;
-    height: 46px;
+    width: 58px;
+    height: 54px;
+    object-fit: contain;
+    filter: drop-shadow(0 4px 14px rgba(94, 203, 255, 0.3));
     transition: transform 0.2s ease;
 }
 
@@ -712,8 +714,9 @@
 }
 
 .mobile-bar__brand img {
-    width: 34px;
-    height: 34px;
+    width: 40px;
+    height: 38px;
+    object-fit: contain;
 }
 
 .mobile-menu {

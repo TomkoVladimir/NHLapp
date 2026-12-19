@@ -1,5 +1,5 @@
 import {NavLink} from "react-router-dom";
-import logo from "../assets/miniLogo.png";
+import logo from "../assets/navLogo.png";
 import {NAV_ITEMS} from "./navItems.js";
 
 const railLinkClass = ({isActive}) => isActive ? "rail-link active" : "rail-link";
